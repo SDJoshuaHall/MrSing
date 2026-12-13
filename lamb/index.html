@@ -589,6 +589,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
         <button class="btn primary" id="learnChoose" style="align-self:flex-start">Choose the MP3s</button>
         <input type="file" id="learnFile" accept="audio/*,.mp3" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
         <p class="note">The app takes the piano away using the Accompaniment, so it can hear just the singing. The Vocal MP3 alone works too, but it gets confused by the piano and usually needs fixing. The recordings stay on this device.</p>
+        <p class="note">No pianist? After saving, the Accompaniment can play along with the song, in time with the ball, at any speed.</p>
       </div>
       <div class="step" id="learnBusy" hidden>
         <div class="tap-now" style="text-align:center">Listening to the song…</div>
@@ -596,6 +597,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       </div>
       <div class="step" id="learnResult" hidden>
         <p class="note" id="learnSummary"></p>
+        <p class="note" id="learnAccNote" hidden>When you save, the Accompaniment MP3 is kept on this device so the piano can play along with the song. Turn it on or off in Grown-ups.</p>
         <div class="tap-stage">
           <div class="tap-now" id="learnNow"></div>
           <div class="tap-next" id="learnNext"></div>
@@ -637,6 +639,8 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       <div class="step" id="songTools" hidden>
         <h3 id="toolsTitle">This song</h3>
         <label class="check" id="useTapsRow" hidden><input type="checkbox" id="useTaps"> Follow the rhythm I tapped</label>
+        <label class="check" id="accRow" hidden><input type="checkbox" id="playAcc"> Play the piano accompaniment with the song</label>
+        <p class="note" id="accNote" hidden></p>
         <div class="btn-row" style="justify-content:flex-start">
           <button class="btn small" id="editWordsBtn">Edit words</button>
           <button class="btn small" id="learnBtn">Learn from the recording</button>
@@ -1144,10 +1148,28 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     analyser.getFloatTimeDomainData(buf);
     let sum = 0;
     for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
-    const db = 20 * Math.log10(Math.sqrt(sum / buf.length) + 1e-9);
+    let pow = sum / buf.length;
+    if (accP.env && accP.el && !accP.el.paused && accActive()) pow = removeBleed(pow, accP.el.currentTime, lastDt);
+    const db = 10 * Math.log10(pow + 1e-18);
     const s = Number(sensEl.value);
     const floor = -48 - (s - 5) * 3.2, ceil = -14 - (s - 5) * 3.2;
     return clamp((db - floor) / (ceil - floor));
+  }
+  // While the piano recording plays, use the phone's echo cancellation so the mic hears less of it.
+  // (Off otherwise: it can change how loud the kids seem.)
+  let micSrc = null, micEcho = false, micSwap = false;
+  async function setMicEcho(on) {
+    if (mode !== "mic" || !stream || !actx || micEcho === on || micSwap) return;
+    micSwap = true;
+    try {
+      const ns = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: on, noiseSuppression: false, autoGainControl: false } });
+      const src = actx.createMediaStreamSource(ns);
+      src.connect(analyser);
+      if (micSrc) micSrc.disconnect();
+      if (stream !== ns) stream.getTracks().forEach((t) => t.stop());
+      stream = ns; micSrc = src; micEcho = on;
+    } catch (e) {}
+    micSwap = false;
   }
   const errEl = $("#err");
   async function startMic() {
@@ -1163,7 +1185,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       const src = actx.createMediaStreamSource(stream);
       analyser = actx.createAnalyser(); analyser.fftSize = 2048;
       buf = new Float32Array(analyser.fftSize);
-      src.connect(analyser);
+      src.connect(analyser); micSrc = src; micEcho = false;
       begin("mic");
     } catch (e) {
       const n = e && e.name;
@@ -1252,7 +1274,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     const prev = store[wordsFor] || {};
     const entry = { text, speed: prev.speed || 100 };
     const count = lines.reduce((a, l) => a + l.words.length, 0);
-    if (prev.taps && prev.taps.length === count && prev.text === text) { entry.taps = prev.taps; entry.end = prev.end; entry.useTaps = prev.useTaps; if (prev.beat) entry.beat = prev.beat; if (prev.melody) entry.melody = prev.melody; }
+    if (prev.taps && prev.taps.length === count && prev.text === text) { entry.taps = prev.taps; entry.end = prev.end; entry.useTaps = prev.useTaps; if (prev.beat) entry.beat = prev.beat; if (prev.melody) entry.melody = prev.melody; if (prev.accAt0 !== undefined) entry.accAt0 = prev.accAt0; }
     store[wordsFor] = entry;
     const ok = saveStore();
     closeSheet("wordsSheet");
@@ -1285,6 +1307,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     if (from !== "pct") $("#pctIn").value = Math.round(speedPct);
     if (from !== "bpm") $("#bpmIn").value = bpm;
     if (current && from !== "load") { store[current.id].speed = speedPct; saveStore(); }
+    if (accP.el) accP.el.playbackRate = speedPct / 100;
   }
   const playBtn = $("#playBtn");
 
@@ -1312,14 +1335,17 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     showView("song");
     resetSong();
     updateTools();
+    loadAcc();
   }
   function unloadSong() {
-    current = null; phase = "idle"; showView("empty"); setPlayIcon(false); updateTools(); applyGame();
+    current = null; phase = "idle"; showView("empty"); setPlayIcon(false); updateTools(); applyGame(); unloadAcc();
     playBtn.disabled = true; $("#restartBtn").disabled = true;
   }
   function resetSong() {
     phase = "ready"; songT = -3 * current.tl.beat; curWord = -1; moodSum = 0; moodTime = 0;
     resetGame(); applyGame();
+    accPause(); bleedG = Infinity; micPowS = 0;
+    if (accActive()) songT = -accAt0(); // start with the recording's own introduction
     rowLine[0] = rowLine[1] = -1;
     renderRows(0); markWords(-1);
     playBtn.disabled = false; $("#restartBtn").disabled = false;
@@ -1402,8 +1428,8 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     if (ci !== curWord) { curWord = ci; markWords(ci); }
     if (phase === "playing" || phase === "paused") {
       if (T < 0) {
-        const n = Math.ceil(-T / current.tl.beat);
-        countEl.textContent = String(clamp(n, 1, 3)); countEl.hidden = false;
+        const n = Math.ceil(-T / current.tl.beat - 1e-6);
+        countEl.textContent = n > 3 ? "♪" : String(clamp(n, 1, 3)); countEl.hidden = false;
       } else countEl.hidden = true;
     }
     placeBall(T);
@@ -1411,12 +1437,12 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
 
   playBtn.addEventListener("click", () => {
     if (!current) { openPicker(); return; }
-    if (phase === "ready" || phase === "paused") { phase = "playing"; setPlayIcon(true); }
-    else if (phase === "playing") { phase = "paused"; setPlayIcon(false); }
-    else if (phase === "done") { releaseLamb(); resetSong(); phase = "playing"; showView("song"); setPlayIcon(true); }
+    if (phase === "ready" || phase === "paused") { phase = "playing"; setPlayIcon(true); accStart(); }
+    else if (phase === "playing") { phase = "paused"; setPlayIcon(false); accPause(); }
+    else if (phase === "done") { releaseLamb(); resetSong(); phase = "playing"; showView("song"); setPlayIcon(true); accStart(); }
   });
   $("#restartBtn").addEventListener("click", () => { if (!current) return; releaseLamb(); showView("song"); resetSong(); });
-  $("#againBtn").addEventListener("click", () => { releaseLamb(); showView("song"); resetSong(); phase = "playing"; setPlayIcon(true); });
+  $("#againBtn").addEventListener("click", () => { releaseLamb(); showView("song"); resetSong(); phase = "playing"; setPlayIcon(true); accStart(); });
   speedEl.addEventListener("input", () => setSpeed(Number(speedEl.value), "slider"));
   speedOut.addEventListener("click", () => {
     const base = Math.round(baseBpm());
@@ -1525,7 +1551,8 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       const ws = current.tl.words, rt = taps.map((x) => (x + tapT0) / 1000), endR = (tapEnd + tapT0) / 1000, sylT = [];
       ws.forEach((w, i) => { const a = rt[i], b = i + 1 < ws.length ? rt[i + 1] : endR, per = Math.min((b - a) / w.syl, e.beat * 1.5); for (let k = 0; k < w.syl; k++) sylT.push(a + k * per); });
       const mel = buildMelody(sylT, endR, learn.an.track, rt[0]); if (mel) e.melody = mel; else delete e.melody;
-    } else { delete e.beat; delete e.melody; }
+      keepAccompaniment(e, tapT0 / 1000);
+    } else { delete e.beat; delete e.melody; delete e.accAt0; }
     if (learn.audio) learn.audio.pause();
     tapUsingRec = false;
     saveStore(); closeSheet("tapSheet"); loadSong(current.id);
@@ -1870,6 +1897,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     $("#learnSummary").textContent = "Matched all " + words.length + " words. The singing starts at " + fmtTime(learn.al.starts[0]) + " in the recording." +
       (learn.an.usedAccompaniment ? " Used the Accompaniment to hear just the singing." : learn.an.accMatch ? " The two MP3s didn't seem to match, so only the singing track was used. Check carefully." : " Only the Vocal MP3 was used, so check carefully.") +
       (g ? " " + g + (g === 1 ? " syllable was" : " syllables were") + " hard to hear and had to be guessed." : "");
+    $("#learnAccNote").hidden = !learn.accFile;
     updateLearnPreview(true);
   }
   function updateLearnPreview(force) {
@@ -1924,6 +1952,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       learn.id = current.id; learn.url = URL.createObjectURL(vocal);
       learn.audio = new Audio(learn.url); learn.audio.preload = "auto";
       learn.an = an; learn.al = null; learn.startMark = 0;
+      learn.accFile = files.length > 1 && an.usedAccompaniment ? files[order[1]] : null;
       runAlign();
       if (!learn.al) { learnFail("The words didn't match this recording. Check that the words are for this song and that you chose its MP3s, or use Teach the rhythm to tap along."); return; }
       showLearn("result"); renderLearn();
@@ -1953,6 +1982,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     e.end = Math.round((learn.al.end - t0) * 1000);
     e.useTaps = true; e.source = "recording"; e.beat = refineBeat(st, current.tl.words, learn.an.beat);
     const mel = buildMelody(learn.al.syl, learn.al.end, learn.an.track, t0); if (mel) e.melody = mel; else delete e.melody;
+    keepAccompaniment(e, t0);
     stopLearnAudio(); saveStore(); closeSheet("learnSheet"); loadSong(current.id);
     toast("Rhythm saved from the recording. The ball will follow it now.");
   });
@@ -1968,6 +1998,14 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     $("#useTapsRow").hidden = !has;
     $("#useTaps").checked = has && e.useTaps !== false;
     $("#teachBtn").textContent = has ? "Teach the rhythm again" : "Teach the rhythm";
+    const synced = has && e.useTaps !== false && e.accAt0 !== undefined;
+    $("#accRow").hidden = !e.hasAcc;
+    $("#playAcc").checked = e.playAcc !== false; $("#playAcc").disabled = !synced;
+    const an = $("#accNote");
+    an.hidden = false;
+    an.textContent = !e.hasAcc ? "No pianist? Use “Learn from the recording” with both MP3s, and the Accompaniment can play along with the song." :
+      !synced ? "The piano can only follow a rhythm learned from the recording (or tapped along with it). Learn from the recording again to play it." :
+      "The piano follows the ball and the speed setting. If the lamb gets excited when nobody sings, put the speaker farther from this phone.";
     applyGame();
   }
   $("#gearBtn").addEventListener("click", () => { updateTools(); $("#importBox").hidden = true; $("#moveMsg").hidden = true; openSheet("panelSheet"); });
@@ -2446,6 +2484,128 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     if (tiltEl.checked !== on) toast("The phone didn't allow tilting. You can allow motion in the phone's settings.");
   });
 
+  // ================= Piano accompaniment: plays along in time with the ball =================
+  // The Accompaniment MP3 is kept in this browser's storage (IndexedDB), never uploaded.
+  // Song time 0 is the first word; the piano recording is at (song time + accAt0) seconds.
+  let accDbP = null;
+  function accDb() {
+    return accDbP || (accDbP = new Promise((res, rej) => {
+      try { const r = indexedDB.open("lamb-audio", 1); r.onupgradeneeded = () => r.result.createObjectStore("acc"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }
+      catch (e) { rej(e); }
+    }));
+  }
+  async function accTx(mode, fn) {
+    const db = await accDb();
+    return new Promise((res, rej) => { const tx = db.transaction("acc", mode), req = fn(tx.objectStore("acc")); tx.oncomplete = () => res(req && req.result); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+  }
+  const accPut = (id, rec) => accTx("readwrite", (st) => st.put(rec, id));
+  const accGet = (id) => accTx("readonly", (st) => st.get(id));
+  function keepAccompaniment(e, vocalAt0) {
+    // vocalAt0: where song time 0 is in the Vocal recording
+    if (!learn.an || !learn.an.usedAccompaniment || !learn.accFile) { delete e.accAt0; return; }
+    e.accAt0 = Math.round((vocalAt0 + learn.an.accOffset) * 1000);
+    const id = current.id, file = learn.accFile;
+    (file.arrayBuffer ? file.arrayBuffer() : new Response(file).arrayBuffer())
+      .then((data) => accPut(id, { data, type: file.type || "audio/mpeg", name: file.name }))
+      .then(() => {
+        const en = store[id]; if (!en) return;
+        en.hasAcc = true; if (en.playAcc === undefined) en.playAcc = true; saveStore();
+        try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (err) {}
+        if (current && current.id === id) { loadAcc(); updateTools(); }
+      })
+      .catch(() => toast("Couldn't keep the Accompaniment on this device. The phone may be out of space."));
+  }
+  const accP = { id: null, el: null, url: null, env: null, ok: false };
+  let bleedG = Infinity, lastDt = 1 / 60, BLEED_K = 2;
+  function accActive() {
+    if (!current || !accP.ok || accP.id !== current.id || !current.tl.tapped) return false;
+    const e = store[current.id];
+    return e.playAcc !== false && e.accAt0 !== undefined;
+  }
+  const accAt0 = () => Math.max(0, store[current.id].accAt0 / 1000);
+  function unloadAcc() {
+    if (accP.el) { accP.el.pause(); accP.el.removeAttribute("src"); }
+    if (accP.url) URL.revokeObjectURL(accP.url);
+    accP.id = null; accP.el = null; accP.url = null; accP.env = null; accP.ok = false;
+  }
+  async function loadAcc() {
+    unloadAcc();
+    if (!current) return;
+    const id = current.id, e = store[id];
+    if (!e || !e.hasAcc) return;
+    let rec = null;
+    try { rec = await accGet(id); } catch (err) { rec = null; }
+    if (!current || current.id !== id) return;
+    if (!rec || !rec.data) { e.hasAcc = false; saveStore(); updateTools(); return; }
+    accP.id = id; accP.url = URL.createObjectURL(new Blob([rec.data], { type: rec.type || "audio/mpeg" }));
+    const a = new Audio(accP.url);
+    a.preload = "auto"; a.preservesPitch = true; a.webkitPreservesPitch = true; a.mozPreservesPitch = true;
+    a.playbackRate = speedPct / 100;
+    accP.el = a; accP.ok = true;
+    if (phase === "ready") resetSong();
+    updateTools();
+    // how loud the piano is moment to moment, so the mic can tell it apart from the kids
+    try {
+      const ctx = actx || learn.ctx || (learn.ctx = new (window.AudioContext || window.webkitAudioContext)());
+      const buf = await new Promise((res, rej) => { const pr = ctx.decodeAudioData(rec.data.slice(0), res, rej); if (pr && pr.catch) pr.catch(rej); });
+      if (accP.id === id) accP.env = accEnvelope(buf);
+    } catch (err) {}
+  }
+  function accEnvelope(buf) {
+    const sr = buf.sampleRate, hop = Math.round(sr / 100), n = Math.floor(buf.length / hop), env = new Float32Array(n);
+    const chans = []; for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
+    for (let i = 0; i < n; i++) {
+      let sm = 0;
+      for (let j = i * hop, e = j + hop; j < e; j++) { let x = 0; for (const ch of chans) x += ch[j]; x /= chans.length; sm += x * x; }
+      env[i] = sm / hop;
+    }
+    return env;
+  }
+  function accStart() {
+    setMicEcho(accActive());
+    if (!accActive()) return;
+    const a = accP.el, t = songT + accAt0();
+    if (t < 0 || (a.duration && t > a.duration)) return;
+    try { a.currentTime = t; } catch (e) {}
+    a.playbackRate = speedPct / 100;
+    const pr = a.play(); if (pr && pr.catch) pr.catch(() => {});
+  }
+  function accPause() { if (accP.el && !accP.el.paused) accP.el.pause(); }
+  // keep the ball on the piano's clock, and stop the piano whenever the song isn't playing
+  function accSync(dt) {
+    if (!accP.el) return;
+    const a = accP.el;
+    if (!accActive() || phase === "ready" || phase === "paused" || phase === "idle") { accPause(); return; }
+    if (phase !== "playing" || a.paused || a.readyState < 2 || a.seeking) return;
+    const target = a.currentTime - accAt0(), d = target - songT;
+    if (Math.abs(d) > 0.3) songT = target; else songT += d * Math.min(1, dt * 4);
+  }
+  // The mic also hears the piano. Track how much of the piano reaches the mic (the quietest ratio
+  // seen lately, e.g. in the intro and between lines) and take that much away from what it hears.
+  function accRefPow(t) {
+    const env = accP.env, i1 = Math.floor(t * 100);
+    let m = 0;
+    for (let i = Math.max(0, i1 - 30); i <= Math.min(env.length - 1, i1 + 2); i++) if (env[i] > m) m = env[i];
+    return m;
+  }
+  let micPowS = 0;
+  function removeBleed(pow, t, dt) {
+    micPowS += (pow - micPowS) * (1 - Math.exp(-dt / 0.08)); // smooth out flutter before comparing
+    const r = accRefPow(t);
+    if (r < 1e-6) return micPowS;
+    const rho = micPowS / r;
+    if (bleedG === Infinity) bleedG = rho;
+    else if (rho < bleedG) bleedG += (rho - bleedG) * 0.3;
+    else bleedG *= 1 + 0.04 * dt;
+    return Math.max(0, micPowS - BLEED_K * bleedG * r);
+  }
+  $("#playAcc").addEventListener("change", (ev) => {
+    if (!current) return;
+    store[current.id].playAcc = ev.target.checked; saveStore();
+    if (phase === "ready") resetSong();
+    else if (phase === "playing" && ev.target.checked) accStart();
+  });
+
   // ================= Game mode: points for each syllable sung on time and on pitch =================
   const gameOnEl = $("#gameOn"), laneWrap = $("#laneWrap"), laneEl = $("#lane"), lctx = laneEl.getContext("2d"), popEl = $("#pop"), hudEl = $("#scoreHud");
   let gameOn = pref("lamb-game", "1") === "1";
@@ -2622,8 +2782,10 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     const k = level > mood ? 1 - Math.exp(-dt * 4) : 1 - Math.exp(-dt * 0.55);
     mood += (level - mood) * k;
 
+    lastDt = dt;
     if (phase === "playing") {
       songT += dt * (speedPct / 100);
+      accSync(dt);
       if (songT >= 0) { moodSum += mood * dt; moodTime += dt; }
       if (gameOn) gameStep(dt, raw);
       if (songT >= current.tl.end) startEnding();
@@ -2632,6 +2794,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     if (current && (phase === "ready" || phase === "playing" || phase === "paused")) updateLyrics(songT);
     if (phase === "ending" && current) { updateLyrics(Math.min(songT, current.tl.end)); }
     if (current && phase !== "idle") drawLane();
+    if (phase !== "playing") accSync(dt);
 
     updateScene(clock, phase === "ending" || phase === "done" ? 0.92 : mood, dt);
     updateShepherd(dt, clock);
@@ -2656,7 +2819,9 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       store[id] = Object.assign({ text, speed: 100 }, extra); loadSong(id);
     },
     play: () => playBtn.click(),
-    jumpTo: (sec) => { songT = sec; },
+    jumpTo: (sec) => { songT = sec; if (accActive() && phase === "playing") accStart(); },
+    get acc() { return { active: accActive(), ok: accP.ok, env: !!accP.env, t: accP.el ? accP.el.currentTime : null, paused: accP.el ? accP.el.paused : null, rate: accP.el ? accP.el.playbackRate : null, bleedG }; },
+    removeBleed, setAccEnv: (env) => { accP.env = env; }, resetBleed: (k) => { bleedG = Infinity; micPowS = 0; if (k) BLEED_K = k; },
     setPitch: (m) => { pitchOverride = m; },
     get game() { return G && { score: G.score, streak: G.streak, bestStreak: G.bestStreak, mult: G.mult, n: G.n, acc: G.n ? G.sumQ / G.n : 0, q: Array.from(G.q), wordQ: G.wordQ.slice() }; },
     detectPitch, buildMelody, refineBeat,
