@@ -18,6 +18,18 @@ Tap **Grown-ups** (top right) to adjust how loud kids need to be. If Bloop is ha
 
 No microphone? Tap **Try without a microphone**, then hold the spacebar or press and hold the screen to "sing".
 
+## Little Lamb Sing-Along
+
+A second version lives at https://sdjoshuahall.github.io/MrSing/lamb/
+
+- Pick a song from the Children's Songbook or Hymns for Home and Church.
+- The first time, open the song on ChurchofJesusChrist.org, copy the words from **Lyrics Only**, and paste them in. Words are saved only on that device (use Grown-ups → Move songs to copy them to another device).
+- A bouncing ball hops along the words. Use the Slower/Faster slider to change the speed.
+- Optional: Grown-ups → Teach the rhythm. Tap along once while singing so the ball follows the real rhythm of the song.
+- The louder the kids sing, the faster the lamb runs and the higher it jumps. At the end, the shepherd comes and the lamb jumps into his arms.
+
+No song words are stored in this repository.
+
 ## Privacy
 
 Everything happens in the browser. Nothing is recorded, saved or sent anywhere.
