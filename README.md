@@ -28,6 +28,7 @@ A second version lives at https://sdjoshuahall.github.io/MrSing/lamb/
 - Optional: Grown-ups → Learn from the recording. Download the song's **Vocal** and **Accompaniment** MP3s from its page and choose both. The app subtracts the piano, listens for where each syllable is sung, and matches it to the words. Play it back to check, and fix any slips by tapping along with the recording. The MP3s stay on the device and are never uploaded or stored.
 - Optional: Grown-ups → Teach the rhythm. Tap along once while singing (or while the recording plays) so the ball follows the real rhythm of the song.
 - The louder the kids sing, the faster the lamb runs and the higher it jumps. At the end, the shepherd comes and the lamb jumps into his arms.
+- Game mode (on by default; switch it off in Grown-ups): every syllable earns points for being sung on time, and for being on pitch when the song was learned from the recording (that's where the tune comes from). A note lane above the words shows each note coming up and the kids' voice as they sing. Words are rated Perfect, Great, Good or Miss, a streak of good notes raises the multiplier up to ×4, and the end screen shows the points, how much was on pitch and the best streak. Each song remembers its best score on that device. The words are scored by timing, not by speech recognition, so no voices leave the device.
 
 No song words or recordings are stored in this repository.
 

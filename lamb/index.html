@@ -113,6 +113,18 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   border: 3px solid var(--ink);
   pointer-events: none; will-change: transform;
 }
+.lane-wrap { position: relative; height: 66px; margin: 6px -4px 0; }
+#lane { width: 100%; height: 100%; display: block; border-radius: 14px; background: linear-gradient(#F4EDE1, #EFE6D7); box-shadow: inset 0 2px 6px rgba(58,46,42,0.12); }
+.pop { position: absolute; left: 22%; top: 50%; transform: translate(-50%, -50%); font-weight: 700; font-size: 20px; pointer-events: none; opacity: 0; white-space: nowrap; text-shadow: 0 2px 0 #fff, 0 -1px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff; }
+.pop.go { animation: popup .9s ease-out forwards; }
+@keyframes popup { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); } 18% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); } 70% { opacity: 1; transform: translate(-50%, -90%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -120%) scale(1); } }
+.score-hud { margin-top: 6px; display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,0.75); box-shadow: 0 2px 0 rgba(58,46,42,0.15); font-variant-numeric: tabular-nums; }
+.score-hud b { font-size: 18px; color: var(--ink); }
+.score-hud span { font-size: 14px; font-weight: 700; color: var(--coral-dark); }
+.score-hud.bump b { animation: bump .25s ease-out; }
+@keyframes bump { 50% { transform: scale(1.18); } }
+.score-hud b { display: inline-block; }
+.result-score { font-weight: 600; color: var(--ink); margin: 0; }
 .countdown {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   font-size: clamp(56px, 12vw, 96px); font-weight: 700; color: var(--coral);
@@ -428,6 +440,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
 
     <div class="topbar">
       <div class="wordmark"><b>Little Lamb</b><span>sing-along</span></div>
+      <div class="score-hud" id="scoreHud" hidden><b id="scoreNum">0</b><span id="streakNum"></span></div>
       <div class="top-actions">
         <button class="pill" id="songsBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
@@ -449,6 +462,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     </div>
     <div id="songView" hidden>
       <div class="song-meta"><b id="songTitle"></b><span id="songBook"></span></div>
+      <div class="lane-wrap" id="laneWrap" hidden><canvas id="lane" aria-hidden="true"></canvas><div class="pop" id="pop"></div></div>
       <div class="lyrics-stage" id="stage">
         <div class="row" id="row0"></div>
         <div class="row" id="row1"></div>
@@ -459,6 +473,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     <div class="result" id="resultView" hidden>
       <h2 id="resultTitle">Wonderful singing!</h2>
       <div class="stars" id="resultStars"></div>
+      <p id="resultScore" class="result-score" hidden></p>
       <p id="resultNote">The shepherd found his little lamb.</p>
       <div class="btn-row">
         <button class="btn small primary" id="againBtn">Sing again</button>
@@ -616,6 +631,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
         <div class="meter"><i id="meterFill"></i></div>
       </div>
       <p class="note">If the lamb runs around when nobody is singing, slide toward “Big voices”. If it won’t move even with loud singing, slide toward “Tiny voices”.</p>
+      <label class="check"><input type="checkbox" id="gameOn"> Game mode: points for singing each word on time and on pitch</label>
       <label class="check" id="tiltRow"><input type="checkbox" id="tiltOn"> Tilt the phone to peek around the meadow</label>
       <hr class="soft">
       <div class="step" id="songTools" hidden>
@@ -627,6 +643,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
           <button class="btn small" id="teachBtn">Teach the rhythm</button>
         </div>
         <p class="note">Without a learned or tapped rhythm, the ball hops once per syllable at a steady beat.</p>
+        <p class="note" id="pitchNote" hidden>Game mode scores timing for this song. To score pitch too, use “Learn from the recording”.</p>
       </div>
       <hr class="soft">
       <div class="step">
@@ -1097,7 +1114,21 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       });
       end = t;
     }
-    return { lines, words, end, beat, tapped };
+    // one note per syllable: from the learned melody when there is one, otherwise split evenly
+    const syls = [], nSyl = words.reduce((a, w) => a + w.syl, 0);
+    if (tapped && Array.isArray(entry.melody) && entry.melody.length === nSyl) {
+      let j = 0;
+      words.forEach((w, wi) => { for (let k = 0; k < w.syl; k++, j++) { const m = entry.melody[j]; syls.push({ t: m[0] / 1000, d: Math.max(0.12, Math.min(m[1] / 1000, beat * 2.5) * 0.92), midi: m[2], wi, k }); } });
+    } else {
+      words.forEach((w, wi) => {
+        const next = wi + 1 < words.length ? words[wi + 1].start : end;
+        const per = tapped ? Math.min((next - w.start) / w.syl, beat * (w.last ? 1.6 : 2.2)) : BEAT;
+        for (let k = 0; k < w.syl; k++) syls.push({ t: w.start + k * per, d: Math.max(0.12, per * 0.92), midi: null, wi, k });
+      });
+    }
+    const ms = syls.filter((x) => x.midi !== null).map((x) => x.midi);
+    const melody = ms.length ? { lo: Math.min(...ms), hi: Math.max(...ms) } : null;
+    return { lines, words, end, beat, tapped, syls, melody };
   }
 
   // ================= Audio / mood =================
@@ -1221,7 +1252,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     const prev = store[wordsFor] || {};
     const entry = { text, speed: prev.speed || 100 };
     const count = lines.reduce((a, l) => a + l.words.length, 0);
-    if (prev.taps && prev.taps.length === count && prev.text === text) { entry.taps = prev.taps; entry.end = prev.end; entry.useTaps = prev.useTaps; if (prev.beat) entry.beat = prev.beat; }
+    if (prev.taps && prev.taps.length === count && prev.text === text) { entry.taps = prev.taps; entry.end = prev.end; entry.useTaps = prev.useTaps; if (prev.beat) entry.beat = prev.beat; if (prev.melody) entry.melody = prev.melody; }
     store[wordsFor] = entry;
     const ok = saveStore();
     closeSheet("wordsSheet");
@@ -1283,11 +1314,12 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     updateTools();
   }
   function unloadSong() {
-    current = null; phase = "idle"; showView("empty"); setPlayIcon(false); updateTools();
+    current = null; phase = "idle"; showView("empty"); setPlayIcon(false); updateTools(); applyGame();
     playBtn.disabled = true; $("#restartBtn").disabled = true;
   }
   function resetSong() {
     phase = "ready"; songT = -3 * current.tl.beat; curWord = -1; moodSum = 0; moodTime = 0;
+    resetGame(); applyGame();
     rowLine[0] = rowLine[1] = -1;
     renderRows(0); markWords(-1);
     playBtn.disabled = false; $("#restartBtn").disabled = false;
@@ -1487,7 +1519,13 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   $("#tapSave").addEventListener("click", () => {
     const e = store[current.id];
     e.taps = taps.slice(); e.end = tapEnd; e.useTaps = true;
-    if (tapUsingRec && learn.an && learn.id === current.id) e.beat = learn.an.beat; else delete e.beat;
+    if (tapUsingRec && learn.an && learn.id === current.id) {
+      e.beat = learn.an.beat;
+      // syllables split evenly inside each tapped word, timed in the recording
+      const ws = current.tl.words, rt = taps.map((x) => (x + tapT0) / 1000), endR = (tapEnd + tapT0) / 1000, sylT = [];
+      ws.forEach((w, i) => { const a = rt[i], b = i + 1 < ws.length ? rt[i + 1] : endR, per = Math.min((b - a) / w.syl, e.beat * 1.5); for (let k = 0; k < w.syl; k++) sylT.push(a + k * per); });
+      const mel = buildMelody(sylT, endR, learn.an.track, rt[0]); if (mel) e.melody = mel; else delete e.melody;
+    } else { delete e.beat; delete e.melody; }
     if (learn.audio) learn.audio.pause();
     tapUsingRec = false;
     saveStore(); closeSheet("tapSheet"); loadSong(current.id);
@@ -1700,7 +1738,10 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       const sec = lag / fps2, w = Math.exp(-0.5 * Math.pow(Math.log2(sec / 0.55) / 0.8, 2));
       if (s * w > bestV) { bestV = s * w; beat = sec; }
     }
-    return { onsets: on, beat, duration: mono.length / sr, usedAccompaniment: accOk, accOffset: lagS / sr, accMatch };
+    // melody line of the singing, as MIDI note numbers (NaN where nobody sings)
+    const midi = new Float32Array(frames2);
+    for (let f = 0; f < frames2; f++) midi[f] = voicedAt(f) ? 51.49 + pitch[f] : NaN;
+    return { onsets: on, beat, duration: mono.length / sr, usedAccompaniment: accOk, accOffset: lagS / sr, accMatch, track: { midi, fps: fps2, t0: N2 / 2 / sr } };
   }
   const SKIP = 0.6, RW = 0.4, PW = 1.5, TOL = 0.14; // tuned on test recordings
   function alignSyllables(tl, an, startMark) {
@@ -1769,9 +1810,24 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     }
     const starts = [];
     syl.forEach((s, j) => { if (starts[s.wi] === undefined) starts[s.wi] = times[j]; });
-    return { starts, end: times[S - 1] + beat * 1.5, guessed };
+    return { starts, end: times[S - 1] + beat * 1.5, guessed, syl: Array.from(times) };
   }
 
+  // the note sung on each syllable: median pitch of the recording's singing while it lasts
+  function buildMelody(sylTimes, endT, track, t0) {
+    if (!track) return null;
+    const out = [];
+    for (let j = 0; j < sylTimes.length; j++) {
+      const a = sylTimes[j], b = j + 1 < sylTimes.length ? sylTimes[j + 1] : endT;
+      const v = [];
+      const f0 = Math.max(0, Math.ceil((a + 0.04 - track.t0) * track.fps)), f1 = Math.min(track.midi.length - 1, Math.floor((Math.min(b - 0.03, a + 1.4) - track.t0) * track.fps));
+      for (let f = f0; f <= f1; f++) if (!isNaN(track.midi[f])) v.push(track.midi[f]);
+      v.sort((x, y) => x - y);
+      const m = v.length >= 3 ? Math.round(v[v.length >> 1] * 10) / 10 : null;
+      out.push([Math.round((a - t0) * 1000), Math.round((b - a) * 1000), m]);
+    }
+    return out.some((x) => x[2] !== null) ? out : null;
+  }
   // fine-tune the beat so the gaps between matched words land on whole and half beats
   function refineBeat(starts, words, beat) {
     const gaps = [];
@@ -1896,6 +1952,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     e.taps = st.map((t) => Math.round((t - t0) * 1000));
     e.end = Math.round((learn.al.end - t0) * 1000);
     e.useTaps = true; e.source = "recording"; e.beat = refineBeat(st, current.tl.words, learn.an.beat);
+    const mel = buildMelody(learn.al.syl, learn.al.end, learn.an.track, t0); if (mel) e.melody = mel; else delete e.melody;
     stopLearnAudio(); saveStore(); closeSheet("learnSheet"); loadSong(current.id);
     toast("Rhythm saved from the recording. The ball will follow it now.");
   });
@@ -1911,6 +1968,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     $("#useTapsRow").hidden = !has;
     $("#useTaps").checked = has && e.useTaps !== false;
     $("#teachBtn").textContent = has ? "Teach the rhythm again" : "Teach the rhythm";
+    applyGame();
   }
   $("#gearBtn").addEventListener("click", () => { updateTools(); $("#importBox").hidden = true; $("#moveMsg").hidden = true; openSheet("panelSheet"); });
   $("#useTaps").addEventListener("change", (ev) => { store[current.id].useTaps = ev.target.checked; saveStore(); loadSong(current.id); });
@@ -2106,6 +2164,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
 
   function startEnding() {
     phase = "ending"; endT = 0; setPlayIcon(false); countEl.hidden = true;
+    if (gameOn) finishGame();
     playBtn.disabled = true;
     const v = view();
     S.on = true; S.phase = "walk"; S.x = v.x1 + 120; S.t = 0;
@@ -2121,6 +2180,21 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     const titles = ["Good try!", "Nice singing!", "Great job!", "Wonderful singing!", "Amazing singing!"];
     $("#resultTitle").textContent = titles[stars - 1];
     $("#resultNote").textContent = stars < 3 ? "The shepherd found his little lamb. Let’s sing even louder next time!" : "The shepherd found his little lamb!";
+    const rs = $("#resultScore"); rs.hidden = true;
+    if (gameOn && G && G.n > 0) {
+      const acc = G.sumQ / G.n, gs = clamp(Math.round(acc * 5 + 0.35), 1, 5);
+      starEls.forEach((s, i) => s.classList.toggle("on", i < gs));
+      $("#resultTitle").textContent = titles[gs - 1];
+      const part = G.pitchN > 0 ? Math.round((G.pitchQ / G.pitchN) * 100) + "% on pitch" : Math.round((G.timeQ / G.n) * 100) + "% on time";
+      rs.textContent = G.score.toLocaleString() + " points · " + part + " · best streak " + G.bestStreak;
+      rs.hidden = false;
+      const e = store[current.id];
+      if (e) {
+        const prevBest = e.best || 0;
+        if (G.score > prevBest) { e.best = G.score; saveStore(); }
+        $("#resultNote").textContent = G.score > prevBest && prevBest > 0 ? "New best! The shepherd found his little lamb." : prevBest >= G.score ? "Best so far: " + prevBest.toLocaleString() + " points. The shepherd found his little lamb!" : "The shepherd found his little lamb!";
+      }
+    }
     showView("result");
   }
   function releaseLamb() {
@@ -2372,6 +2446,166 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     if (tiltEl.checked !== on) toast("The phone didn't allow tilting. You can allow motion in the phone's settings.");
   });
 
+  // ================= Game mode: points for each syllable sung on time and on pitch =================
+  const gameOnEl = $("#gameOn"), laneWrap = $("#laneWrap"), laneEl = $("#lane"), lctx = laneEl.getContext("2d"), popEl = $("#pop"), hudEl = $("#scoreHud");
+  let gameOn = pref("lamb-game", "1") === "1";
+  let G = null, pitchOverride, lastVp = null, vpAge = 99, slowLevel = 0, pitchTick = 0, voiceEnv = 0;
+  const RATE = [
+    { min: 0.85, name: "Perfect!", col: "#E9A91B" },
+    { min: 0.6, name: "Great!", col: "#4FA65B" },
+    { min: 0.35, name: "Good", col: "#8DC47A" },
+    { min: -1, name: "Miss", col: "#F0A89A" },
+  ];
+  const rateOf = (q) => RATE.find((r) => q >= r.min);
+  function resetGame() {
+    const n = current ? current.tl.syls.length : 0;
+    G = { score: 0, streak: 0, bestStreak: 0, mult: 1, idx: 0, sumQ: 0, n: 0, pitchQ: 0, pitchN: 0, timeQ: 0,
+      acc: Array.from({ length: n }, () => ({ win: 0, on: 0, pN: 0, pHit: 0, onset: 0 })), q: new Float32Array(n).fill(-1), trail: [], wordQ: [] };
+    renderHud(false);
+  }
+  function applyGame() {
+    gameOnEl.checked = gameOn;
+    laneWrap.hidden = !gameOn;
+    hudEl.hidden = !gameOn || !current;
+    $("#pitchNote").hidden = !gameOn || !current || !!current.tl.melody;
+  }
+  gameOnEl.addEventListener("change", () => { gameOn = gameOnEl.checked; setPref("lamb-game", gameOn ? "1" : "0"); applyGame(); });
+  function renderHud(bump) {
+    if (!G) return;
+    $("#scoreNum").textContent = G.score.toLocaleString();
+    $("#streakNum").textContent = G.mult > 1 ? "×" + G.mult : "";
+    if (bump) { hudEl.classList.remove("bump"); void hudEl.offsetWidth; hudEl.classList.add("bump"); }
+  }
+  function popRating(r) {
+    popEl.textContent = r.name; popEl.style.color = r.col;
+    popEl.classList.remove("go"); void popEl.offsetWidth; popEl.classList.add("go");
+  }
+  // the singer's note from the mic (YIN pitch detection); MIDI note number, or null
+  let yinBuf = null;
+  function detectPitch(b, sr) {
+    const W = 1024, tMin = Math.floor(sr / 1100), tMax = Math.min(Math.floor(sr / 90), b.length - W - 2);
+    let e = 0;
+    for (let i = 0; i < W; i++) e += b[i] * b[i];
+    if (Math.sqrt(e / W) < 0.01) return null;
+    if (!yinBuf || yinBuf.length < tMax + 2) yinBuf = new Float32Array(tMax + 2);
+    const d = yinBuf; d[0] = 1;
+    let run = 0;
+    for (let t = 1; t <= tMax + 1; t++) {
+      let sm = 0;
+      for (let i = 0; i < W; i++) { const x = b[i] - b[i + t]; sm += x * x; }
+      run += sm; d[t] = run > 0 ? (sm * t) / run : 1;
+    }
+    let tau = -1;
+    for (let t = tMin; t <= tMax; t++) if (d[t] < 0.15) { while (t < tMax && d[t + 1] < d[t]) t++; tau = t; break; }
+    if (tau < 0) return null;
+    const a = d[tau - 1], c = d[tau + 1], den = a - 2 * d[tau] + c;
+    const tt = tau + (den > 1e-9 ? (a - c) / (2 * den) : 0);
+    return 69 + 12 * Math.log2(sr / tt / 440);
+  }
+  const fold = (x) => x - 12 * Math.round(x / 12); // distance between notes, ignoring which octave
+  function voicePitch() {
+    if (pitchOverride !== undefined) return pitchOverride;
+    if (mode !== "mic" || !actx || !buf) return null;
+    if ((pitchTick++ & 1) === 0) { lastVp = voiceEnv > 0.15 ? detectPitch(buf, actx.sampleRate) : null; vpAge = 0; }
+    else vpAge++;
+    return vpAge < 3 ? lastVp : null;
+  }
+  function gameStep(dt, raw) {
+    if (!G || !current) return;
+    // a quick voice envelope: the lamb's loudness meter lingers, but timing needs to know when singing really starts and stops
+    voiceEnv += (raw - voiceEnv) * (1 - Math.exp(-dt * 30));
+    const syls = current.tl.syls, vp = voicePitch(), active = voiceEnv > 0.2;
+    slowLevel += (voiceEnv - slowLevel) * (1 - Math.exp(-dt * 3));
+    const onset = voiceEnv - slowLevel > 0.12;
+    if (vp !== null || active) G.trail.push({ t: songT, m: vp, on: active });
+    while (G.trail.length && G.trail[0].t < songT - 1.6) G.trail.shift();
+    for (let j = G.idx; j < syls.length && syls[j].t - 0.16 <= songT; j++) {
+      const s = syls[j], a = G.acc[j];
+      if ((onset || active) && songT >= s.t - 0.06 && songT <= s.t + 0.22) a.onset = 1; // singing by the time the word starts
+      if (songT >= s.t && songT <= s.t + s.d) {
+        a.win += dt;
+        if (active) a.on += dt;
+        if (vp !== null && s.midi !== null) { const dd = Math.abs(fold(vp - s.midi)); a.pN += dt; a.pHit += dt * (dd <= 1 ? 1 : dd <= 2 ? 0.5 : 0); }
+      }
+    }
+    while (G.idx < syls.length && songT > syls[G.idx].t + syls[G.idx].d + 0.04) finishSyl(G.idx++);
+  }
+  function finishSyl(j) {
+    const s = current.tl.syls[j], a = G.acc[j];
+    const timeQ = clamp((a.win > 0 ? a.on / a.win : 0) * 1.25);
+    let q;
+    if (s.midi !== null) {
+      const pitchQ = a.on > 0.03 ? clamp(a.pHit / Math.max(a.pN, a.win * 0.6, 0.03)) : 0;
+      q = 0.35 * timeQ + 0.15 * a.onset + 0.5 * pitchQ;
+      G.pitchQ += pitchQ; G.pitchN++;
+    } else q = 0.75 * timeQ + 0.25 * a.onset;
+    q = clamp(q);
+    G.q[j] = q; G.sumQ += q; G.n++; G.timeQ += timeQ;
+    G.streak = q >= 0.6 ? G.streak + 1 : 0;
+    G.bestStreak = Math.max(G.bestStreak, G.streak);
+    G.mult = Math.min(4, 1 + Math.floor(G.streak / 8));
+    const pts = Math.round(q * 100) * G.mult;
+    G.score += pts;
+    const syls = current.tl.syls;
+    if (j + 1 >= syls.length || syls[j + 1].wi !== s.wi) {
+      let sum = 0, k = j, c = 0;
+      while (k >= 0 && syls[k].wi === s.wi) { sum += G.q[k]; c++; k--; }
+      const wq = sum / c; G.wordQ[s.wi] = wq;
+      popRating(rateOf(wq));
+    }
+    renderHud(pts > 0);
+  }
+  function finishGame() {
+    if (!G || !current) return;
+    while (G.idx < current.tl.syls.length) finishSyl(G.idx++);
+  }
+  // the note lane: one bar per syllable at its note, moving left past the "now" line
+  const LANE_BACK = 1.2, LANE_SPAN = 4.4;
+  function drawLane() {
+    if (!gameOn || !current || laneWrap.hidden) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), cw = laneEl.clientWidth, ch = laneEl.clientHeight;
+    if (!cw) return;
+    if (laneEl.width !== Math.round(cw * dpr) || laneEl.height !== Math.round(ch * dpr)) { laneEl.width = Math.round(cw * dpr); laneEl.height = Math.round(ch * dpr); }
+    const c = lctx;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, cw, ch);
+    const t0 = songT - LANE_BACK, X = (t) => ((t - t0) / LANE_SPAN) * cw;
+    const mel = current.tl.melody, pad = 9;
+    const lo = mel ? mel.lo - 1 : 0, hi = mel ? Math.max(mel.hi + 1, lo + 8) : 1;
+    const Y = (m) => (m === null || !mel ? ch / 2 : ch - pad - ((m - lo) / (hi - lo)) * (ch - 2 * pad));
+    c.strokeStyle = "rgba(58,46,42,0.07)"; c.lineWidth = 1;
+    for (let i = 1; i < 4; i++) { const y = Math.round((ch * i) / 4) + 0.5; c.beginPath(); c.moveTo(0, y); c.lineTo(cw, y); c.stroke(); }
+    const syls = current.tl.syls, h = 9;
+    for (let j = 0; j < syls.length; j++) {
+      const s = syls[j], x0 = X(s.t), x1 = X(s.t + s.d);
+      if (x1 < -4) continue;
+      if (x0 > cw + 4) break;
+      const y = Y(s.midi);
+      const now = songT >= s.t && songT <= s.t + s.d;
+      c.fillStyle = G && G.q[j] >= 0 ? rateOf(G.q[j]).col : now ? "#FF9C7E" : s.midi === null && mel ? "#E3D8C8" : "#CDBDA8";
+      c.beginPath();
+      if (c.roundRect) c.roundRect(x0, y - h / 2, Math.max(4, x1 - x0 - 2), h, h / 2); else c.rect(x0, y - h / 2, Math.max(4, x1 - x0 - 2), h);
+      c.fill();
+      if (now) { c.strokeStyle = "rgba(226,96,58,0.55)"; c.lineWidth = 2; c.stroke(); }
+    }
+    if (G && G.trail.length) {
+      let ref = mel ? (mel.lo + mel.hi) / 2 : 0;
+      const cur = syls[Math.min(G.idx, syls.length - 1)];
+      if (cur && cur.midi !== null) ref = cur.midi;
+      c.fillStyle = "#E2603A";
+      for (const p of G.trail) {
+        const x = X(p.t);
+        if (p.m !== null && mel) { const m = ref + fold(p.m - ref); c.globalAlpha = 0.85; c.beginPath(); c.arc(x, Y(Math.max(lo, Math.min(hi, m))), 2.6, 0, 6.3); c.fill(); }
+        else if (p.on && !mel) { c.globalAlpha = 0.5; c.beginPath(); c.arc(x, ch / 2, 2.2, 0, 6.3); c.fill(); }
+      }
+      c.globalAlpha = 1;
+    }
+    const nx = X(songT);
+    c.strokeStyle = "rgba(58,46,42,0.35)"; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(nx, 4); c.lineTo(nx, ch - 4); c.stroke();
+  }
+  applyGame();
+
   // ================= Main loop =================
   let last = performance.now() / 1000, clock = 0;
   function frame(ms) {
@@ -2391,11 +2625,13 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     if (phase === "playing") {
       songT += dt * (speedPct / 100);
       if (songT >= 0) { moodSum += mood * dt; moodTime += dt; }
+      if (gameOn) gameStep(dt, raw);
       if (songT >= current.tl.end) startEnding();
     }
     if (phase === "ending") endT += dt;
     if (current && (phase === "ready" || phase === "playing" || phase === "paused")) updateLyrics(songT);
     if (phase === "ending" && current) { updateLyrics(Math.min(songT, current.tl.end)); }
+    if (current && phase !== "idle") drawLane();
 
     updateScene(clock, phase === "ending" || phase === "done" ? 0.92 : mood, dt);
     updateShepherd(dt, clock);
@@ -2415,12 +2651,15 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   window.lamb = {
     setLevel: (v) => { override = v === null ? null : clamp(Number(v)); },
     begin: (m = "practice") => begin(m),
-    testSong: (text, id = "cs:twinkle-test") => {
+    testSong: (text, id = "cs:twinkle-test", extra) => {
       if (!SONG_BY_ID[id]) { const s = { book: "cs", num: "0", title: "Test Song", slug: "test", id }; SONG_BY_ID[id] = s; }
-      store[id] = { text, speed: 100 }; loadSong(id);
+      store[id] = Object.assign({ text, speed: 100 }, extra); loadSong(id);
     },
     play: () => playBtn.click(),
     jumpTo: (sec) => { songT = sec; },
+    setPitch: (m) => { pitchOverride = m; },
+    get game() { return G && { score: G.score, streak: G.streak, bestStreak: G.bestStreak, mult: G.mult, n: G.n, acc: G.n ? G.sumQ / G.n : 0, q: Array.from(G.q), wordQ: G.wordQ.slice() }; },
+    detectPitch, buildMelody, refineBeat,
     setZ: (z) => { L.z = L.tz = clamp(z); L.zT = 99; }, tilt: (g) => { cam.tiltRaw = clamp(g, -1, 1); },
     analyzeRecording, alignSyllables, get learnState() { return learn; }, get store() { return store; },
     get tl() { return current && current.tl; },
