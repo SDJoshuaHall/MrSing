@@ -159,7 +159,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 .speed { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--muted); }
 .speed input { width: min(46vw, 220px); accent-color: var(--coral); }
-.speed output { min-width: 3.3em; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+.speed-read { min-width: 4.2em; padding: 3px 8px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 700; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; cursor: pointer; box-shadow: 0 2px 0 var(--ink); }
+.speed-read small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+@media (max-width: 430px) { .speed input { width: 34vw; } .speed { gap: 6px; } }
+.speed-inputs { display: flex; gap: 14px; flex-wrap: wrap; }
+.speed-inputs label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 15px; }
+.speed-inputs .num { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.speed-inputs input { width: 5.2em; font: inherit; font-size: 22px; font-weight: 700; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* ---------- Sheets ---------- */
 .sheet {
@@ -443,7 +449,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       <span>Slower</span>
       <input type="range" id="speed" min="50" max="150" step="5" value="100" aria-label="Song speed">
       <span>Faster</span>
-      <output id="speedOut">100%</output>
+      <button class="speed-read" id="speedOut" aria-label="Type a speed or beats per minute"><span id="pctOut">100%</span><small id="bpmOut">100 BPM</small></button>
     </div>
   </section>
 </div>
@@ -507,6 +513,25 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
 </div>
 
 <!-- Learn the rhythm from a recording -->
+<div class="sheet" id="speedSheet" hidden>
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Song speed</h2><button class="x" data-close aria-label="Close">×</button></div>
+    <div class="steps">
+      <p class="note">Type whichever you like. The other one updates to match.</p>
+      <div class="speed-inputs">
+        <label>Speed<span class="num"><input type="number" id="pctIn" inputmode="decimal" min="25" max="200" step="1">%</span></label>
+        <label>Beats per minute<span class="num"><input type="number" id="bpmIn" inputmode="decimal" min="20" max="300" step="1">BPM</span></label>
+      </div>
+      <p class="note" id="speedBase"></p>
+      <p class="error" id="speedMsg" hidden></p>
+      <div class="btn-row" style="justify-content:flex-start">
+        <button class="btn small primary" data-close>Done</button>
+        <button class="btn small" id="speedReset">Back to normal speed</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="sheet" id="learnSheet" hidden>
   <div class="sheet-card" style="max-height: 92%;">
     <div class="sheet-head"><h2>Learn the rhythm from the recording</h2><button class="x" data-close aria-label="Close">×</button></div>
@@ -1025,7 +1050,10 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       words.forEach((w, i) => { w.start = entry.taps[i] / 1000; });
       end = entry.end / 1000;
       const per = words.map((w, i) => ((i + 1 < words.length ? words[i + 1].start : end) - w.start) / w.syl).sort((a, b) => a - b);
-      beat = clamp(per[Math.floor(per.length / 2)] || BEAT, 0.2, 1.2);
+      // the beat: from the recording when we have it, otherwise the typical time per syllable, folded into a normal tempo range
+      beat = entry.beat || per[Math.floor(per.length / 2)] || BEAT;
+      if (!entry.beat) { while (beat < 0.43) beat *= 2; while (beat > 1.0) beat /= 2; }
+      beat = clamp(beat, 0.2, 1.5);
     } else {
       let t = 0;
       lines.forEach((ln, li) => {
@@ -1162,7 +1190,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     const prev = store[wordsFor] || {};
     const entry = { text, speed: prev.speed || 100 };
     const count = lines.reduce((a, l) => a + l.words.length, 0);
-    if (prev.taps && prev.taps.length === count && prev.text === text) { entry.taps = prev.taps; entry.end = prev.end; entry.useTaps = prev.useTaps; }
+    if (prev.taps && prev.taps.length === count && prev.text === text) { entry.taps = prev.taps; entry.end = prev.end; entry.useTaps = prev.useTaps; if (prev.beat) entry.beat = prev.beat; }
     store[wordsFor] = entry;
     const ok = saveStore();
     closeSheet("wordsSheet");
@@ -1184,6 +1212,18 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   let wordEls = [];
   const ball = $("#ball"), stageEl = $("#stage"), countEl = $("#countdown");
   const speedEl = $("#speed"), speedOut = $("#speedOut");
+  let speedPct = 100;
+  const baseBpm = () => (current ? 60 / current.tl.beat : 60 / BEAT);
+  function setSpeed(pct, from) {
+    speedPct = clamp(Math.round(pct * 10) / 10, 25, 200);
+    if (from !== "slider") speedEl.value = clamp(Math.round(speedPct / 5) * 5, 50, 150);
+    const bpm = Math.round((baseBpm() * speedPct) / 100);
+    $("#pctOut").textContent = Math.round(speedPct) + "%";
+    $("#bpmOut").textContent = bpm + " BPM";
+    if (from !== "pct") $("#pctIn").value = Math.round(speedPct);
+    if (from !== "bpm") $("#bpmIn").value = bpm;
+    if (current && from !== "load") { store[current.id].speed = speedPct; saveStore(); }
+  }
   const playBtn = $("#playBtn");
 
   function showView(v) {
@@ -1206,7 +1246,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     setPref("lamb-last", id);
     $("#songTitle").textContent = song.title;
     $("#songBook").textContent = BOOKS[song.book] + " " + song.num + (tl.tapped ? " · your rhythm" : "");
-    speedEl.value = store[id].speed || 100; speedOut.textContent = speedEl.value + "%";
+    setSpeed(store[id].speed || 100, "load");
     showView("song");
     resetSong();
     updateTools();
@@ -1314,10 +1354,34 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   });
   $("#restartBtn").addEventListener("click", () => { if (!current) return; releaseLamb(); showView("song"); resetSong(); });
   $("#againBtn").addEventListener("click", () => { releaseLamb(); showView("song"); resetSong(); phase = "playing"; setPlayIcon(true); });
-  speedEl.addEventListener("input", () => {
-    speedOut.textContent = speedEl.value + "%";
-    if (current) { store[current.id].speed = Number(speedEl.value); saveStore(); }
+  speedEl.addEventListener("input", () => setSpeed(Number(speedEl.value), "slider"));
+  speedOut.addEventListener("click", () => {
+    const base = Math.round(baseBpm());
+    const src = !current ? "" : current.tl.tapped ? (store[current.id].source === "recording" ? " (worked out from the recording)" : " (worked out from your tapped rhythm)") : " (the ball’s steady beat)";
+    $("#speedBase").textContent = "At 100%, this song goes about " + base + " beats per minute" + src + ".";
+    $("#speedMsg").hidden = true;
+    setSpeed(speedPct, "open");
+    openSheet("speedSheet");
   });
+  function typedSpeed(kind) {
+    const el = kind === "pct" ? $("#pctIn") : $("#bpmIn"), v = parseFloat(el.value), msg = $("#speedMsg");
+    if (!isFinite(v) || v <= 0) return;
+    const pct = kind === "pct" ? v : (v / baseBpm()) * 100;
+    if (pct < 25 || pct > 200) {
+      const lo = Math.ceil(baseBpm() * 0.25), hi = Math.floor(baseBpm() * 2);
+      msg.textContent = kind === "pct" ? "Pick a speed from 25% to 200%." : "For this song, pick from " + lo + " to " + hi + " BPM.";
+      msg.hidden = false; return;
+    }
+    msg.hidden = true;
+    setSpeed(pct, kind);
+  }
+  $("#pctIn").addEventListener("input", () => typedSpeed("pct"));
+  $("#bpmIn").addEventListener("input", () => typedSpeed("bpm"));
+  ["pctIn", "bpmIn"].forEach((id) => {
+    $("#" + id).addEventListener("blur", () => setSpeed(speedPct, "open"));
+    $("#" + id).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.target.blur(); closeSheet("speedSheet"); } });
+  });
+  $("#speedReset").addEventListener("click", () => { setSpeed(100, "open"); $("#speedMsg").hidden = true; });
   window.addEventListener("keydown", (e) => {
     if (e.code !== "Space" || e.target.closest("textarea, input, button")) return;
     if (!$("#tapSheet").hidden) { e.preventDefault(); doTap(); return; }
@@ -1392,6 +1456,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   $("#tapSave").addEventListener("click", () => {
     const e = store[current.id];
     e.taps = taps.slice(); e.end = tapEnd; e.useTaps = true;
+    if (tapUsingRec && learn.an && learn.id === current.id) e.beat = learn.an.beat; else delete e.beat;
     if (learn.audio) learn.audio.pause();
     tapUsingRec = false;
     saveStore(); closeSheet("tapSheet"); loadSong(current.id);
@@ -1676,6 +1741,19 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     return { starts, end: times[S - 1] + beat * 1.5, guessed };
   }
 
+  // fine-tune the beat so the gaps between matched words land on whole and half beats
+  function refineBeat(starts, words, beat) {
+    const gaps = [];
+    for (let i = 1; i < starts.length; i++) if (!words[i].first) { const d = starts[i] - starts[i - 1]; if (d > 0.15 && d < beat * 3.2) gaps.push(d); }
+    if (gaps.length < 4) return beat;
+    let best = beat, bestE = Infinity;
+    for (let b = beat * 0.9; b <= beat * 1.1; b += beat * 0.002) {
+      let e = 0;
+      for (const d of gaps) { const h = b / 2, r = d / h; e += Math.pow((r - Math.round(r)) * h, 2); }
+      if (e < bestE) { bestE = e; best = b; }
+    }
+    return best;
+  }
   const learn = { id: null, audio: null, url: null, an: null, al: null, startMark: 0, playing: false, ctx: null };
   const learnFile = $("#learnFile");
   function showLearn(v) { $("#learnPick").hidden = v !== "pick"; $("#learnBusy").hidden = v !== "busy"; $("#learnResult").hidden = v !== "result"; }
@@ -1786,7 +1864,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     const st = learn.al.starts, t0 = st[0], e = store[current.id];
     e.taps = st.map((t) => Math.round((t - t0) * 1000));
     e.end = Math.round((learn.al.end - t0) * 1000);
-    e.useTaps = true; e.source = "recording";
+    e.useTaps = true; e.source = "recording"; e.beat = refineBeat(st, current.tl.words, learn.an.beat);
     stopLearnAudio(); saveStore(); closeSheet("learnSheet"); loadSong(current.id);
     toast("Rhythm saved from the recording. The ball will follow it now.");
   });
@@ -2190,7 +2268,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     mood += (level - mood) * k;
 
     if (phase === "playing") {
-      songT += dt * (Number(speedEl.value) / 100);
+      songT += dt * (speedPct / 100);
       if (songT >= 0) { moodSum += mood * dt; moodTime += dt; }
       if (songT >= current.tl.end) startEnding();
     }
