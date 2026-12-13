@@ -84,8 +84,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   position: relative; z-index: 2;
   margin-top: -26px;
   background: var(--paper);
-  border-top: 4px solid var(--ink);
   border-radius: 28px 28px 0 0;
+  box-shadow: 0 -10px 26px rgba(24, 64, 24, 0.22);
   padding-block: 12px 6px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -256,102 +256,135 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
 <body>
 <div id="app">
   <section class="scene" id="sceneWrap">
-    <svg id="scene" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-label="A meadow with a little lamb">
+    <svg id="scene" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-label="A sunny meadow with a little lamb">
       <defs>
         <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
-          <stop id="skyTop" offset="0" stop-color="#6EC6FF"/>
-          <stop id="skyBot" offset="1" stop-color="#E9F8FF"/>
+          <stop offset="0" stop-color="#1A74D1"/>
+          <stop offset="0.55" stop-color="#55AEEE"/>
+          <stop offset="1" stop-color="#CFEBFF"/>
         </linearGradient>
+        <radialGradient id="sunG"><stop offset="0" stop-color="#FFF9DC" stop-opacity="0.95"/><stop offset="0.35" stop-color="#FFF2B8" stop-opacity="0.5"/><stop offset="1" stop-color="#FFF2B8" stop-opacity="0"/></radialGradient>
+        <radialGradient id="cloudG" cx="0.42" cy="0.32" r="0.75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.65" stop-color="#F5F9FD"/><stop offset="1" stop-color="#D2E2F1"/></radialGradient>
+        <linearGradient id="mtnG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#94ACCB"/><stop offset="1" stop-color="#C4D6E6"/></linearGradient>
+        <linearGradient id="farHillG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9D584"/><stop offset="1" stop-color="#84BC60"/></linearGradient>
+        <linearGradient id="midHillG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8DC866"/><stop offset="1" stop-color="#5C9C41"/></linearGradient>
+        <linearGradient id="meadowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#79BB50"/><stop offset="1" stop-color="#3E842F"/></linearGradient>
+        <radialGradient id="woolG" cx="0.4" cy="0.32" r="0.78"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#FBF8F2"/><stop offset="1" stop-color="#E4DACB"/></radialGradient>
+        <radialGradient id="faceG" cx="0.45" cy="0.38" r="0.72"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.75" stop-color="#FBF7F1"/><stop offset="1" stop-color="#E8DED0"/></radialGradient>
+        <linearGradient id="legG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E2D8C9"/></linearGradient>
+        <linearGradient id="legBackG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#EDE5DA"/><stop offset="1" stop-color="#D3C8B8"/></linearGradient>
+        <radialGradient id="earInG" cx="0.5" cy="0.5" r="0.6"><stop offset="0" stop-color="#F8A590"/><stop offset="1" stop-color="#E2725F"/></radialGradient>
+        <radialGradient id="irisG" cx="0.5" cy="0.62" r="0.62"><stop offset="0" stop-color="#66D6C3"/><stop offset="0.6" stop-color="#2C9A8D"/><stop offset="1" stop-color="#1A5A58"/></radialGradient>
+        <radialGradient id="blushG"><stop offset="0" stop-color="#F48A9C" stop-opacity="0.7"/><stop offset="1" stop-color="#F48A9C" stop-opacity="0"/></radialGradient>
+        <radialGradient id="shadowG"><stop offset="0" stop-color="#1D4518" stop-opacity="0.38"/><stop offset="1" stop-color="#1D4518" stop-opacity="0"/></radialGradient>
+        <linearGradient id="robeG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#EEDDBE"/><stop offset="1" stop-color="#C6A87E"/></linearGradient>
+        <linearGradient id="mantleG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#AE8763"/><stop offset="1" stop-color="#77553A"/></linearGradient>
+        <linearGradient id="clothG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FCF6EA"/><stop offset="1" stop-color="#D9C8AA"/></linearGradient>
+        <radialGradient id="skinG" cx="0.45" cy="0.38" r="0.72"><stop offset="0" stop-color="#ECC29E"/><stop offset="1" stop-color="#C88C64"/></radialGradient>
+        <linearGradient id="beardG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A563D"/><stop offset="1" stop-color="#5A3E2B"/></linearGradient>
+        <linearGradient id="staffG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#94704A"/><stop offset="1" stop-color="#5C3F27"/></linearGradient>
       </defs>
       <rect x="-1500" y="-600" width="4000" height="1300" fill="url(#skyG)"/>
-      <g id="sun" transform="translate(830 120)">
-        <circle r="95" fill="#FFE27A" opacity="0.3"/>
-        <circle r="58" fill="#FFE27A" stroke="#F2B53A" stroke-width="5"/>
-      </g>
-      <g id="clouds" fill="#fff">
-        <g id="cloud1"><ellipse cx="0" cy="0" rx="70" ry="24"/><ellipse cx="-28" cy="-16" rx="34" ry="26"/><ellipse cx="22" cy="-20" rx="38" ry="30"/></g>
-        <g id="cloud2"><ellipse cx="0" cy="0" rx="56" ry="20"/><ellipse cx="-18" cy="-14" rx="28" ry="22"/><ellipse cx="20" cy="-16" rx="30" ry="24"/></g>
-      </g>
-      <path id="hillBack" d="M-1500 440 Q-400 330 120 410 Q430 455 760 380 Q1100 320 2500 420 V900 H-1500Z" fill="#A9DB87"/>
-      <g id="fence" stroke="#9C7A55" stroke-width="4" fill="#EAD6B4"></g>
-      <path id="hillFront" d="M-1500 520 Q-200 450 350 498 Q700 528 1100 478 Q1600 440 2500 500 V900 H-1500Z" fill="#8FD16A"/>
-      <g id="flowers"></g>
+      <g id="sun" transform="translate(860 60)"><circle r="200" fill="url(#sunG)"/></g>
+      <g id="clouds"></g>
+      <g id="mountains"></g>
+      <g id="farHills"></g>
+      <path d="M-1500 482 Q-300 444 300 472 Q700 496 1100 462 Q1600 438 2500 482 V900 H-1500Z" fill="url(#midHillG)"/>
+      <path d="M-1500 526 Q-200 502 400 521 Q800 536 1200 516 Q1700 502 2500 526 V900 H-1500Z" fill="url(#meadowG)"/>
+      <g id="daisiesBack"></g>
+      <rect id="gloom" x="-1500" y="-600" width="4000" height="1300" fill="#5D6A79" opacity="0"/>
       <g id="fxBack"></g>
       <!-- shepherd -->
       <g id="shep" style="display:none">
         <g id="shepInner">
-          <path d="M54 2 L54 -284 C54 -330 6 -334 2 -294" fill="none" stroke="#6E4A2C" stroke-width="11" stroke-linecap="round"/>
-          <ellipse cx="-22" cy="0" rx="17" ry="6" fill="#6B4A35"/>
-          <ellipse cx="22" cy="0" rx="17" ry="6" fill="#6B4A35"/>
-          <path d="M-58 -4 L58 -4 L44 -192 Q0 -206 -44 -192 Z" fill="#DCC29C" stroke="#4A3527" stroke-width="5" stroke-linejoin="round"/>
-          <path d="M-46 -190 Q-14 -204 14 -198 L-14 -60 L-54 -14 Z" fill="#9C7656" stroke="#4A3527" stroke-width="5" stroke-linejoin="round"/>
-          <path d="M-50 -122 L50 -122 L49 -106 L-51 -106Z" fill="#B85C42" stroke="#4A3527" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M54 2 L54 -284 C54 -330 6 -334 2 -294" fill="none" stroke="url(#staffG)" stroke-width="10" stroke-linecap="round"/>
+          <ellipse cx="0" cy="2" rx="70" ry="10" fill="url(#shadowG)"/>
+          <ellipse cx="-22" cy="0" rx="17" ry="6" fill="#7A5A42"/>
+          <ellipse cx="22" cy="0" rx="17" ry="6" fill="#7A5A42"/>
+          <path d="M-58 -4 L58 -4 L44 -192 Q0 -206 -44 -192 Z" fill="url(#robeG)" stroke="#8C6E52" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M-20 -150 Q-24 -80 -30 -6 M16 -110 Q22 -60 26 -6" fill="none" stroke="#B89A72" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+          <path d="M-46 -190 Q-14 -204 14 -198 L-14 -60 L-54 -14 Z" fill="url(#mantleG)" stroke="#5E432E" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M-50 -122 L50 -122 L49 -106 L-51 -106Z" fill="#B65B43" stroke="#7E3A28" stroke-width="2" stroke-linejoin="round"/>
           <rect x="-12" y="-214" width="24" height="22" fill="#C98F68"/>
           <g id="armsDown">
-            <path d="M-40 -186 Q-62 -150 -58 -112" fill="none" stroke="#4A3527" stroke-width="30" stroke-linecap="round"/>
-            <path d="M-40 -186 Q-62 -150 -58 -112" fill="none" stroke="#DCC29C" stroke-width="21" stroke-linecap="round"/>
-            <circle cx="-58" cy="-104" r="10" fill="#D9A27C" stroke="#4A3527" stroke-width="3.5"/>
-            <path d="M40 -186 Q62 -176 54 -160" fill="none" stroke="#4A3527" stroke-width="30" stroke-linecap="round"/>
-            <path d="M40 -186 Q62 -176 54 -160" fill="none" stroke="#DCC29C" stroke-width="21" stroke-linecap="round"/>
-            <circle cx="54" cy="-158" r="10" fill="#D9A27C" stroke="#4A3527" stroke-width="3.5"/>
+            <path d="M-40 -186 Q-62 -150 -58 -112" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round"/>
+            <path d="M-40 -186 Q-62 -150 -58 -112" fill="none" stroke="#E2CDAA" stroke-width="20" stroke-linecap="round"/>
+            <circle cx="-58" cy="-104" r="10" fill="url(#skinG)"/>
+            <path d="M40 -186 Q62 -176 54 -160" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round"/>
+            <path d="M40 -186 Q62 -176 54 -160" fill="none" stroke="#D4BB94" stroke-width="20" stroke-linecap="round"/>
+            <circle cx="54" cy="-158" r="10" fill="url(#skinG)"/>
           </g>
           <g id="shepHead" transform="translate(0 -242)">
-            <path d="M-40 -4 Q-44 -46 0 -48 Q44 -46 40 -4 L46 42 L-46 42Z" fill="#EFE3CC" stroke="#4A3527" stroke-width="5" stroke-linejoin="round"/>
-            <ellipse cx="0" cy="2" rx="27" ry="31" fill="#D9A27C" stroke="#4A3527" stroke-width="4"/>
-            <path d="M-26 6 Q-25 42 0 46 Q25 42 26 6 Q14 22 0 22 Q-14 22 -26 6Z" fill="#6B4A35"/>
-            <path d="M-31 -10 Q-30 -42 0 -42 Q30 -42 31 -10 Q0 -24 -31 -10Z" fill="#EFE3CC" stroke="#4A3527" stroke-width="4" stroke-linejoin="round"/>
-            <path d="M-30 -16 Q0 -34 30 -16" fill="none" stroke="#9C7656" stroke-width="7" stroke-linecap="round"/>
-            <g id="shepEyesOpen" fill="#3A2E2A"><circle cx="-10" cy="0" r="3.6"/><circle cx="10" cy="0" r="3.6"/></g>
-            <g id="shepEyesHappy" fill="none" stroke="#3A2E2A" stroke-width="3" stroke-linecap="round" opacity="0"><path d="M-15 1 Q-10 -5 -5 1"/><path d="M5 1 Q10 -5 15 1"/></g>
-            <ellipse cx="-17" cy="9" rx="5" ry="3" fill="#E98A86" opacity="0.6"/>
-            <ellipse cx="17" cy="9" rx="5" ry="3" fill="#E98A86" opacity="0.6"/>
-            <path d="M-8 13 Q0 19 8 13" fill="none" stroke="#3A2E2A" stroke-width="3" stroke-linecap="round"/>
+            <path d="M-40 -4 Q-44 -46 0 -48 Q44 -46 40 -4 L46 42 L-46 42Z" fill="url(#clothG)" stroke="#A8906C" stroke-width="2.5" stroke-linejoin="round"/>
+            <ellipse cx="0" cy="2" rx="27" ry="31" fill="url(#skinG)"/>
+            <path d="M-26 4 Q-25 42 0 46 Q25 42 26 4 Q15 22 0 22 Q-15 22 -26 4Z" fill="url(#beardG)"/>
+            <path d="M-31 -10 Q-30 -42 0 -42 Q30 -42 31 -10 Q0 -24 -31 -10Z" fill="url(#clothG)" stroke="#A8906C" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M-30 -16 Q0 -34 30 -16" fill="none" stroke="#9C7656" stroke-width="6" stroke-linecap="round"/>
+            <g id="shepEyesOpen"><circle cx="-10" cy="0" r="3.8" fill="#3B2A20"/><circle cx="10" cy="0" r="3.8" fill="#3B2A20"/><circle cx="-8.8" cy="-1.3" r="1.3" fill="#fff"/><circle cx="11.2" cy="-1.3" r="1.3" fill="#fff"/></g>
+            <g id="shepEyesHappy" fill="none" stroke="#3B2A20" stroke-width="2.8" stroke-linecap="round" opacity="0"><path d="M-15 1 Q-10 -5 -5 1"/><path d="M5 1 Q10 -5 15 1"/></g>
+            <path d="M-16 -8 Q-10 -11 -5 -8 M5 -8 Q10 -11 16 -8" fill="none" stroke="#6B4A35" stroke-width="2.4" stroke-linecap="round"/>
+            <ellipse cx="-17" cy="9" rx="6" ry="4" fill="url(#blushG)"/>
+            <ellipse cx="17" cy="9" rx="6" ry="4" fill="url(#blushG)"/>
+            <path d="M-8 13 Q0 19 8 13" fill="none" stroke="#3B2A20" stroke-width="2.6" stroke-linecap="round"/>
           </g>
         </g>
       </g>
       <!-- lamb -->
+      <ellipse id="lambShadow" cx="0" cy="0" rx="88" ry="14" fill="url(#shadowG)"/>
       <g id="lamb">
         <g id="lambInner">
-          <g id="legBL" transform="translate(-42 -52)"><rect x="-8" y="0" width="16" height="54" rx="8" fill="#4A3A35"/></g>
-          <g id="legFR" transform="translate(34 -52)"><rect x="-8" y="0" width="16" height="54" rx="8" fill="#4A3A35"/></g>
-          <g id="legBR" transform="translate(-24 -50)"><rect x="-8" y="0" width="16" height="52" rx="8" fill="#5E4B44"/></g>
-          <g id="legFL" transform="translate(50 -50)"><rect x="-8" y="0" width="16" height="52" rx="8" fill="#5E4B44"/></g>
+          <g id="legBL" transform="translate(-42 -52)"><rect x="-8" y="0" width="16" height="54" rx="8" fill="url(#legBackG)"/><rect x="-8" y="45" width="16" height="9" rx="4.5" fill="#B9A796"/></g>
+          <g id="legFR" transform="translate(34 -52)"><rect x="-8" y="0" width="16" height="54" rx="8" fill="url(#legBackG)"/><rect x="-8" y="45" width="16" height="9" rx="4.5" fill="#B9A796"/></g>
+          <g id="legBR" transform="translate(-24 -50)"><rect x="-8.5" y="0" width="17" height="52" rx="8.5" fill="url(#legG)"/><rect x="-8.5" y="43" width="17" height="9" rx="4.5" fill="#C8B6A5"/></g>
+          <g id="legFL" transform="translate(50 -50)"><rect x="-8.5" y="0" width="17" height="52" rx="8.5" fill="url(#legG)"/><rect x="-8.5" y="43" width="17" height="9" rx="4.5" fill="#C8B6A5"/></g>
           <g id="tail" transform="translate(-84 -98)"></g>
           <g id="fleece"></g>
-          <g id="lambHead" transform="translate(74 -120)">
-            <g transform="translate(-28 -6)"><g id="earL"><ellipse cx="-17" cy="0" rx="20" ry="10" fill="#F2DCCB" stroke="#C9AE99" stroke-width="4"/><ellipse cx="-18" cy="0" rx="11" ry="4.5" fill="#F5B3BE"/></g></g>
-            <g transform="translate(28 -6)"><g id="earR"><ellipse cx="17" cy="0" rx="20" ry="10" fill="#F2DCCB" stroke="#C9AE99" stroke-width="4"/><ellipse cx="18" cy="0" rx="11" ry="4.5" fill="#F5B3BE"/></g></g>
-            <ellipse cx="0" cy="2" rx="32" ry="29" fill="#F7E7DA" stroke="#C9AE99" stroke-width="4"/>
+          <g id="lambHead" transform="translate(80 -132) scale(1.3)">
+            <g transform="translate(-29 -7)"><g id="earL"><ellipse cx="-20" cy="0" rx="26" ry="13" fill="#F8F3EB"/><ellipse cx="-22" cy="1" rx="18" ry="8" fill="url(#earInG)"/></g></g>
+            <g transform="translate(29 -7)"><g id="earR"><ellipse cx="20" cy="0" rx="26" ry="13" fill="#F8F3EB"/><ellipse cx="22" cy="1" rx="18" ry="8" fill="url(#earInG)"/></g></g>
+            <ellipse cx="0" cy="1" rx="34" ry="31" fill="url(#faceG)"/>
+            <ellipse cx="0" cy="16" rx="19" ry="12" fill="#FFFFFF" opacity="0.7"/>
             <g id="tuft"></g>
             <g id="lambEyesOpen">
-              <ellipse cx="-12" cy="2" rx="5" ry="6.5" fill="#3A2E2A"/><circle cx="-10.5" cy="-0.5" r="1.8" fill="#fff"/>
-              <ellipse cx="12" cy="2" rx="5" ry="6.5" fill="#3A2E2A"/><circle cx="13.5" cy="-0.5" r="1.8" fill="#fff"/>
+              <ellipse cx="-13" cy="1" rx="8.5" ry="10" fill="url(#irisG)"/>
+              <ellipse cx="-13" cy="2" rx="4.6" ry="5.6" fill="#0F1D1D"/>
+              <circle cx="-10" cy="-2.5" r="2.8" fill="#fff"/><circle cx="-15.5" cy="5.5" r="1.3" fill="#fff" opacity="0.85"/>
+              <path d="M-22.5 -3 Q-13 -12.5 -4 -4" fill="none" stroke="#2C221E" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M-21.5 -5 l-5 -3.5 M-22.5 -2 l-6 -1" fill="none" stroke="#2C221E" stroke-width="2" stroke-linecap="round"/>
+              <ellipse cx="13" cy="1" rx="8.5" ry="10" fill="url(#irisG)"/>
+              <ellipse cx="13" cy="2" rx="4.6" ry="5.6" fill="#0F1D1D"/>
+              <circle cx="16" cy="-2.5" r="2.8" fill="#fff"/><circle cx="10.5" cy="5.5" r="1.3" fill="#fff" opacity="0.85"/>
+              <path d="M4 -4 Q13 -12.5 22.5 -3" fill="none" stroke="#2C221E" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M21.5 -5 l5 -3.5 M22.5 -2 l6 -1" fill="none" stroke="#2C221E" stroke-width="2" stroke-linecap="round"/>
             </g>
-            <g id="lambEyesHappy" fill="none" stroke="#3A2E2A" stroke-width="3.5" stroke-linecap="round" opacity="0">
-              <path d="M-18 3 Q-12 -5 -6 3"/><path d="M6 3 Q12 -5 18 3"/>
+            <g id="lambEyesHappy" fill="none" stroke="#2C221E" stroke-width="2.8" stroke-linecap="round" opacity="0">
+              <path d="M-21 3 Q-13 -6 -5 3"/><path d="M-21 3 l-5 -2"/>
+              <path d="M5 3 Q13 -6 21 3"/><path d="M21 3 l5 -2"/>
             </g>
-            <path id="browL" d="" fill="none" stroke="#B99A86" stroke-width="3" stroke-linecap="round"/>
-            <path id="browR" d="" fill="none" stroke="#B99A86" stroke-width="3" stroke-linecap="round"/>
-            <ellipse id="lcheekL" cx="-21" cy="12" rx="6" ry="4" fill="#F59BAE"/>
-            <ellipse id="lcheekR" cx="21" cy="12" rx="6" ry="4" fill="#F59BAE"/>
-            <ellipse cx="0" cy="11" rx="4" ry="2.6" fill="#C9868F"/>
-            <g transform="translate(0 17)"><path id="lmouth" d="" fill="#8A4A4A" stroke="#3A2E2A" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></g>
-            <path id="ltear" d="M0 -7 C3 -2 6 1 6 4 A6 6 0 0 1 -6 4 C-6 1 -3 -2 0 -7Z" fill="#8FD3FF" stroke="#3A2E2A" stroke-width="2" opacity="0"/>
+            <path id="browL" d="" fill="none" stroke="#D7C6B3" stroke-width="2.6" stroke-linecap="round"/>
+            <path id="browR" d="" fill="none" stroke="#D7C6B3" stroke-width="2.6" stroke-linecap="round"/>
+            <ellipse id="lcheekL" cx="-22" cy="13" rx="9" ry="6" fill="url(#blushG)"/>
+            <ellipse id="lcheekR" cx="22" cy="13" rx="9" ry="6" fill="url(#blushG)"/>
+            <path d="M-5.5 8 Q0 5.5 5.5 8 Q6 11 0 14 Q-6 11 -5.5 8Z" fill="#EC979E"/>
+            <ellipse cx="-1.5" cy="8.3" rx="2.2" ry="1.1" fill="#FFD5D8"/>
+            <g transform="translate(0 19)"><path id="lmouth" d="" fill="#7A3A3E" stroke="#5A282B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></g>
+            <path id="ltear" d="M0 -7 C3 -2 6 1 6 4 A6 6 0 0 1 -6 4 C-6 1 -3 -2 0 -7Z" fill="#9FDBFF" stroke="#5B9CC4" stroke-width="1.2" opacity="0"/>
           </g>
         </g>
       </g>
       <g id="shepArms" style="display:none">
-        <path d="M-40 -186 Q-70 -128 -18 -124 L20 -128" fill="none" stroke="#4A3527" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M-40 -186 Q-70 -128 -18 -124 L20 -128" fill="none" stroke="#DCC29C" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M40 -186 Q66 -150 34 -142" fill="none" stroke="#4A3527" stroke-width="30" stroke-linecap="round"/>
-        <path d="M40 -186 Q66 -150 34 -142" fill="none" stroke="#DCC29C" stroke-width="21" stroke-linecap="round"/>
-        <circle cx="26" cy="-128" r="10" fill="#D9A27C" stroke="#4A3527" stroke-width="3.5"/>
-        <circle cx="30" cy="-142" r="10" fill="#D9A27C" stroke="#4A3527" stroke-width="3.5"/>
+        <path d="M-40 -186 Q-70 -128 -18 -124 L20 -128" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M-40 -186 Q-70 -128 -18 -124 L20 -128" fill="none" stroke="#E2CDAA" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M40 -186 Q66 -150 34 -142" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round"/>
+        <path d="M40 -186 Q66 -150 34 -142" fill="none" stroke="#D4BB94" stroke-width="20" stroke-linecap="round"/>
+        <circle cx="26" cy="-128" r="10" fill="url(#skinG)"/>
+        <circle cx="30" cy="-142" r="10" fill="url(#skinG)"/>
       </g>
+      <g id="grassFront"></g>
       <g id="baa" opacity="0">
-        <rect x="-44" y="-26" width="88" height="40" rx="18" fill="#fff" stroke="#3A2E2A" stroke-width="4"/>
-        <path d="M-8 12 L0 26 L8 12" fill="#fff" stroke="#3A2E2A" stroke-width="4" stroke-linejoin="round"/>
-        <rect x="-10" y="8" width="20" height="6" fill="#fff"/>
+        <rect x="-44" y="-26" width="88" height="40" rx="18" fill="#fff" stroke="#6B5A50" stroke-width="3"/>
+        <path d="M-8 12 L0 26 L8 12" fill="#fff" stroke="#6B5A50" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="-10" y="7" width="20" height="7" fill="#fff"/>
         <text id="baaText" x="0" y="4" text-anchor="middle" font-family="Fredoka, ui-rounded, system-ui, sans-serif" font-weight="700" font-size="22" fill="#3A2E2A">Baa!</text>
       </g>
       <g id="fxFront"></g>
@@ -1345,36 +1378,68 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   const starEls = [];
   for (let i = 0; i < 5; i++) { const s = svgEl("svg", { viewBox: "0 0 64 64" }); s.appendChild(svgEl("path", { d: STAR, "stroke-linejoin": "round" })); $("#resultStars").appendChild(s); starEls.push(s); }
 
-  // fleece & tufts: outline circles first, then white
+  // ---- Lamb wool: soft silhouette, shaded puffs, little curls ----
   const FLEECE = [[-56, -82, 30], [-34, -106, 30], [-4, -114, 32], [28, -108, 30], [54, -86, 30], [50, -58, 26], [20, -46, 28], [-16, -46, 28], [-48, -56, 27], [-2, -80, 44]];
-  const fl = $("#fleece");
-  FLEECE.forEach(([x, y, r]) => fl.appendChild(svgEl("circle", { cx: x, cy: y, r: r + 5, fill: "#D9CCBC" })));
-  FLEECE.forEach(([x, y, r]) => fl.appendChild(svgEl("circle", { cx: x, cy: y, r, fill: "#FFFFFF" })));
-  [[-30, -88, 9], [8, -96, 10], [-6, -62, 8], [30, -70, 8]].forEach(([x, y, r]) => fl.appendChild(svgEl("circle", { cx: x, cy: y, r, fill: "none", stroke: "#EDE6DC", "stroke-width": 3 })));
-  const tail = $("#tail");
-  [[0, 0, 13], [-8, 6, 9]].forEach(([x, y, r]) => tail.appendChild(svgEl("circle", { cx: x, cy: y, r: r + 4, fill: "#D9CCBC" })));
-  [[0, 0, 13], [-8, 6, 9]].forEach(([x, y, r]) => tail.appendChild(svgEl("circle", { cx: x, cy: y, r, fill: "#fff" })));
-  const tuft = $("#tuft");
-  [[-14, -24, 11], [0, -30, 13], [14, -24, 11]].forEach(([x, y, r]) => tuft.appendChild(svgEl("circle", { cx: x, cy: y, r: r + 4, fill: "#D9CCBC" })));
-  [[-14, -24, 11], [0, -30, 13], [14, -24, 11]].forEach(([x, y, r]) => tuft.appendChild(svgEl("circle", { cx: x, cy: y, r, fill: "#fff" })));
-
-  // fence
-  const fence = $("#fence");
-  for (let x = -460; x <= 1460; x += 78) fence.appendChild(svgEl("rect", { x: x - 7, y: 428, width: 14, height: 62, rx: 4 }));
-  fence.appendChild(svgEl("rect", { x: -480, y: 440, width: 1960, height: 10, rx: 4 }));
-  fence.appendChild(svgEl("rect", { x: -480, y: 466, width: 1960, height: 10, rx: 4 }));
-  // flowers
-  const flowersG = $("#flowers"), flowers = [];
-  const FCOL = ["#FF8FB1", "#FFD25A", "#FFFFFF", "#C9A7FF", "#FF9F6E"];
-  for (let i = 0; i < 26; i++) {
-    const x = -420 + i * 72 + ((i * 37) % 30), y = 530 + ((i * 53) % 50);
-    const g = svgEl("g", { transform: `translate(${x} ${y})` });
-    g.appendChild(svgEl("path", { d: "M0 0 L0 14", stroke: "#4E9A40", "stroke-width": 3 }));
-    const head = svgEl("g", {});
-    for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; head.appendChild(svgEl("circle", { cx: Math.cos(a) * 6, cy: Math.sin(a) * 6, r: 5, fill: FCOL[i % FCOL.length] })); }
-    head.appendChild(svgEl("circle", { r: 4, fill: "#FFB13B" }));
-    g.appendChild(head); flowersG.appendChild(g); flowers.push(head);
+  const CURL = (x, y, r) => `M${x - r} ${y} q${r * 0.5} ${r * 0.9} ${r} 0 q${r * 0.5} ${r * 0.9} ${r} 0`;
+  function woolCluster(g, puffs, curls) {
+    puffs.forEach(([x, y, r]) => g.appendChild(svgEl("circle", { cx: x, cy: y + 2, r: r + 3, fill: "#DED3C4" })));
+    puffs.forEach(([x, y, r]) => g.appendChild(svgEl("circle", { cx: x, cy: y, r, fill: "url(#woolG)" })));
+    curls.forEach(([x, y, r]) => g.appendChild(svgEl("path", { d: CURL(x, y, r), fill: "none", stroke: "#E9E0D3", "stroke-width": 1.8, "stroke-linecap": "round" })));
   }
+  woolCluster($("#fleece"), FLEECE, [[-60, -86, 7], [-36, -108, 7], [-8, -118, 7], [24, -110, 7], [50, -90, 7], [-30, -80, 8], [6, -88, 8], [36, -74, 7], [-52, -58, 6], [-18, -54, 7], [16, -50, 7], [46, -60, 6], [-8, -70, 6]]);
+  woolCluster($("#tail"), [[0, 0, 13], [-8, 6, 9]], [[-2, 0, 5]]);
+  woolCluster($("#tuft"), [[-17, -24, 10], [-5, -31, 11], [9, -31, 11], [21, -24, 9], [2, -22, 10]], [[-17, -26, 4], [-4, -33, 4.5], [9, -33, 4.5], [20, -26, 4]]);
+
+  // ---- Clouds ----
+  const cloudsG = $("#clouds");
+  const CLOUD_PUFFS = [[-95, 12, 44], [-48, -18, 58], [8, -40, 68], [66, -18, 54], [108, 10, 40], [0, 10, 72]];
+  const clouds = [{ x: 80, y: 130, s: 1.15, v: 4 }, { x: 640, y: 80, s: 0.75, v: 6 }, { x: 1080, y: 200, s: 0.95, v: 5 }, { x: 1560, y: 110, s: 0.85, v: 4.5 }].map((c) => {
+    const g = svgEl("g", {});
+    g.appendChild(svgEl("ellipse", { cx: 0, cy: 34, rx: 128, ry: 24, fill: "#D6E4F1" }));
+    CLOUD_PUFFS.forEach(([x, y, r]) => g.appendChild(svgEl("circle", { cx: x, cy: y, r, fill: "url(#cloudG)" })));
+    cloudsG.appendChild(g);
+    return Object.assign(c, { g });
+  });
+
+  // ---- Mountains & far hills with trees ----
+  const mtn = $("#mountains");
+  mtn.appendChild(svgEl("path", { d: "M-700 440 L-520 362 L-420 390 L-300 334 L-160 402 L-40 382 L80 440 Z", fill: "url(#mtnG)", opacity: 0.7 }));
+  mtn.appendChild(svgEl("path", { d: "M400 444 L560 366 L620 334 Q670 268 706 254 Q744 266 784 304 L866 344 L986 322 L1150 384 L1450 444 Z", fill: "url(#mtnG)" }));
+  mtn.appendChild(svgEl("path", { d: "M676 272 Q706 250 738 270 L756 292 L734 284 L718 298 L700 282 L684 294 L668 284 Z", fill: "#EEF4FA" }));
+  const far = $("#farHills");
+  far.appendChild(svgEl("path", { d: "M-1500 432 Q-600 384 -100 422 Q300 452 650 412 Q1000 382 2500 432 V900 H-1500Z", fill: "url(#farHillG)" }));
+  [[-380, 430, 1], [-250, 424, 0.8], [-90, 428, 1.1], [40, 438, 0.7], [190, 446, 0.9], [660, 418, 0.8], [820, 406, 1.1], [960, 404, 0.9], [1110, 412, 1], [1300, 420, 0.8]].forEach(([x, y, s]) => {
+    const t = svgEl("g", { transform: `translate(${x} ${y}) scale(${s})` });
+    t.appendChild(svgEl("rect", { x: -3, y: -6, width: 6, height: 16, fill: "#6B4E35" }));
+    [[-12, -14, 15, "#4A8639"], [10, -16, 16, "#4F8E3E"], [0, -28, 18, "#5FA049"], [-4, -20, 12, "#6DB052"]].forEach(([cx, cy, r, f]) => t.appendChild(svgEl("circle", { cx, cy, r, fill: f })));
+    far.appendChild(t);
+  });
+
+  // ---- Daisies ----
+  const daisyHeads = [];
+  function daisy(parent, x, y, s, stemH) {
+    const g = svgEl("g", { transform: `translate(${x} ${y}) scale(${s})` });
+    if (stemH) g.appendChild(svgEl("path", { d: `M0 0 Q3 ${stemH * 0.5} 0 ${stemH}`, stroke: "#4E9A3A", "stroke-width": 2.5, fill: "none" }));
+    const head = svgEl("g", {});
+    for (let k = 0; k < 11; k++) head.appendChild(svgEl("ellipse", { cx: 0, cy: -8.5, rx: 3.2, ry: 7.5, fill: "#FFFFFF", stroke: "#E4E6E0", "stroke-width": 0.6, transform: `rotate(${(k * 360) / 11})` }));
+    head.appendChild(svgEl("circle", { r: 4.6, fill: "#F3BE2C" }));
+    head.appendChild(svgEl("circle", { cx: -1.3, cy: -1.3, r: 1.6, fill: "#FFE27A" }));
+    g.appendChild(head); parent.appendChild(g); daisyHeads.push(head);
+  }
+  const dBack = $("#daisiesBack");
+  for (let i = 0; i < 24; i++) daisy(dBack, -460 + i * 86 + ((i * 41) % 36), 528 + ((i * 53) % 34), 0.55 + ((i * 7) % 4) * 0.08, 0);
+
+  // ---- Foreground grass (sways) ----
+  const grassFront = $("#grassFront");
+  const grassGroups = [0, 1, 2].map(() => { const g = svgEl("g", {}); grassFront.appendChild(g); return g; });
+  const GREENS = ["#4F9A35", "#62AF42", "#7CC555", "#3E8A2C", "#8ED062"];
+  let seed = 7;
+  const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  for (let x = -520; x < 1520; x += 9 + rnd() * 10) {
+    const h = 26 + rnd() * 52, b = (rnd() - 0.5) * 34, w = 3 + rnd() * 3, base = 616;
+    grassGroups[(rnd() * 3) | 0].appendChild(svgEl("path", { d: `M${(x - w).toFixed(1)} ${base} Q${(x + b * 0.4).toFixed(1)} ${base - h * 0.55} ${(x + b).toFixed(1)} ${base - h} Q${(x + b * 0.4 + w * 0.6).toFixed(1)} ${base - h * 0.5} ${(x + w).toFixed(1)} ${base}Z`, fill: GREENS[(rnd() * GREENS.length) | 0] }));
+  }
+  [[-260, 588, 1.1], [-60, 596, 1], [150, 590, 1.25], [330, 598, 0.95], [610, 592, 1.15], [790, 597, 1], [1000, 590, 1.2], [1210, 596, 1]].forEach(([x, y, s]) => daisy(grassGroups[1], x, y, s, 28));
 
   // ================= Particles =================
   const fxFront = $("#fxFront"), parts = [];
@@ -1418,8 +1483,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     cheekL: E("lcheekL"), cheekR: E("lcheekR"), baa: E("baa"), baaText: E("baaText"),
     shep: E("shep"), shepInner: E("shepInner"), shepArms: E("shepArms"), armsDown: E("armsDown"),
     shepEyesOpen: E("shepEyesOpen"), shepEyesHappy: E("shepEyesHappy"),
-    skyTop: E("skyTop"), skyBot: E("skyBot"), sun: E("sun"), cloud1: E("cloud1"), cloud2: E("cloud2"),
-    hillBack: E("hillBack"), hillFront: E("hillFront"), meter: E("meterFill")
+    sun: E("sun"), gloom: E("gloom"), lambShadow: E("lambShadow"), meter: E("meterFill")
   };
   const L = { x: 420, y: 0, vy: 0, dir: 1, phi: 0, lie: 0, lieT: 0, jumpCD: 1.2, land: 0, pronk: false, state: "free", jt: 0, jx0: 0, baaT: 0, lastHappy: false, held: 0 };
   const S = { x: 1400, on: false, phase: "off", t: 0, exitT: 0 };
@@ -1478,7 +1542,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     el.inner.setAttribute("transform", `translate(0 ${(bob + lieOff).toFixed(1)}) rotate(${tilt.toFixed(1)} 0 -60) translate(0 ${(-60 * (1 - sq)).toFixed(1)}) scale(${(2 - sq).toFixed(3)} ${sq.toFixed(3)})`);
     // head
     const headTilt = -8 * happy + 16 * sad + Math.sin(L.phi) * 3 * spdN + (held ? -10 : 0);
-    el.head.setAttribute("transform", `translate(74 ${(-120 + sad * 10 + L.lie * 6).toFixed(1)}) rotate(${headTilt.toFixed(1)})`);
+    el.head.setAttribute("transform", `translate(80 ${(-132 + sad * 10 + L.lie * 6).toFixed(1)}) rotate(${headTilt.toFixed(1)}) scale(1.3)`);
     // ears: positive lifts left ear; mirrored for right
     const earBase = lerp(-12, 18, happy) - 48 * sad;
     const flop = Math.sin(L.phi * 1.0 + 1) * 10 * spdN;
@@ -1575,6 +1639,9 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     const scale = L.state === "held" ? 0.7 : 1;
     el.lamb.setAttribute("transform", `translate(${L.x.toFixed(1)} ${(GROUND + L.y).toFixed(1)}) scale(${(L.dir * scale).toFixed(3)} ${scale})`);
     drawLamb(t, m, spdN, air);
+    const lift = clamp(-L.y / 220);
+    el.lambShadow.setAttribute("transform", `translate(${L.x.toFixed(1)} ${GROUND + 2}) scale(${(1 - 0.45 * lift).toFixed(3)})`);
+    el.lambShadow.setAttribute("opacity", L.state === "held" ? "0" : (1 - 0.6 * lift).toFixed(2));
 
     // "Baa!" bubble when the lamb gets happy
     const happyNow = m > 0.6;
@@ -1624,17 +1691,12 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
 
   function updateScene(t, m) {
     const hv = clamp((m - 0.15) / 0.75);
-    el.skyTop.setAttribute("stop-color", mix("#8D9AAE", "#5DBDFB", hv));
-    el.skyBot.setAttribute("stop-color", mix("#D3D7DC", "#EAF8FF", hv));
-    el.hillBack.setAttribute("fill", mix("#9AB08F", "#A9DB87", hv));
-    el.hillFront.setAttribute("fill", mix("#8AA27C", "#8FD16A", hv));
-    el.sun.setAttribute("opacity", clamp((m - 0.25) / 0.5).toFixed(2));
-    el.sun.setAttribute("transform", `translate(830 ${(120 + (1 - hv) * 70).toFixed(1)})`);
-    el.cloud1.setAttribute("transform", `translate(${(((t * 8) % 1600) - 300).toFixed(1)} 90)`);
-    el.cloud2.setAttribute("transform", `translate(${(((t * 5 + 700) % 1600) - 300).toFixed(1)} 170)`);
-    el.cloud1.setAttribute("fill", mix("#C4CAD3", "#FFFFFF", hv));
-    const fs = 0.5 + 0.7 * hv;
-    flowers.forEach((f, i) => f.setAttribute("transform", `scale(${(fs + Math.sin(t * 2 + i) * 0.05 * hv).toFixed(3)})`));
+    el.gloom.setAttribute("opacity", (Math.pow(1 - hv, 1.6) * 0.48).toFixed(3));
+    el.sun.setAttribute("opacity", (0.25 + 0.75 * clamp((m - 0.25) / 0.5)).toFixed(2));
+    clouds.forEach((c) => { const x = ((c.x + t * c.v) % 2100) - 550; c.g.setAttribute("transform", `translate(${x.toFixed(1)} ${c.y}) scale(${c.s})`); });
+    const fs = 0.55 + 0.6 * hv;
+    daisyHeads.forEach((f, i) => f.setAttribute("transform", `scale(${(fs + Math.sin(t * 2 + i) * 0.04 * hv).toFixed(3)})`));
+    if (!reduceMotion) grassGroups.forEach((g, i) => { const a = Math.sin(t * (1.1 + i * 0.35) + i * 2) * (2 + 3 * hv); g.setAttribute("transform", `translate(0 616) skewX(${a.toFixed(2)}) translate(0 -616)`); });
     heartEls.forEach((h, i) => h.classList.toggle("on", m >= [0.14, 0.32, 0.52, 0.7, 0.86][i]));
   }
 
