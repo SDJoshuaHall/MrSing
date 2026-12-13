@@ -25,10 +25,11 @@ A second version lives at https://sdjoshuahall.github.io/MrSing/lamb/
 - Pick a song from the Children's Songbook or Hymns for Home and Church.
 - The first time, open the song on ChurchofJesusChrist.org, copy the words from **Lyrics Only**, and paste them in. Words are saved only on that device (use Grown-ups → Move songs to copy them to another device).
 - A bouncing ball hops along the words. Use the Slower/Faster slider to change the speed.
-- Optional: Grown-ups → Teach the rhythm. Tap along once while singing so the ball follows the real rhythm of the song.
+- Optional: Grown-ups → Learn from the recording. Download the song's **Vocal** and **Accompaniment** MP3s from its page and choose both. The app subtracts the piano, listens for where each syllable is sung, and matches it to the words. Play it back to check, and fix any slips by tapping along with the recording. The MP3s stay on the device and are never uploaded or stored.
+- Optional: Grown-ups → Teach the rhythm. Tap along once while singing (or while the recording plays) so the ball follows the real rhythm of the song.
 - The louder the kids sing, the faster the lamb runs and the higher it jumps. At the end, the shepherd comes and the lamb jumps into his arms.
 
-No song words are stored in this repository.
+No song words or recordings are stored in this repository.
 
 ## Privacy
 

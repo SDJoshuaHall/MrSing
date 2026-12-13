@@ -478,6 +478,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       </div>
       <div class="btn-row" style="justify-content:flex-start">
         <button class="btn primary" id="saveWords">Save words</button>
+        <button class="btn" id="saveLearn">Save and learn the rhythm</button>
         <button class="btn" id="deleteWords" hidden>Remove this song’s words</button>
       </div>
       <p class="note" id="wordsMsg" hidden></p>
@@ -495,11 +496,52 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       <div class="tap-next" id="tapNext"></div>
       <div class="tap-progress" id="tapProgress"></div>
     </div>
+    <button class="btn small" id="tapPlayRec" hidden style="align-self:center">Play the recording while I tap</button>
     <button class="tap-btn" id="tapBtn">Tap</button>
     <div class="btn-row">
       <button class="btn small" id="tapBack">Back one word</button>
       <button class="btn small" id="tapRestart">Start over</button>
       <button class="btn small primary" id="tapSave" disabled>Save rhythm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Learn the rhythm from a recording -->
+<div class="sheet" id="learnSheet" hidden>
+  <div class="sheet-card" style="max-height: 92%;">
+    <div class="sheet-head"><h2>Learn the rhythm from the recording</h2><button class="x" data-close aria-label="Close">×</button></div>
+    <div class="steps">
+      <div class="step" id="learnPick">
+        <h3 id="learnTitle"></h3>
+        <p>1. On the song’s page, tap <b>Download</b> and save <b>both</b> MP3s: the <b>Vocal</b> one and the <b>Accompaniment</b> one.</p>
+        <a class="btn small" id="learnLink" href="#" target="_blank" rel="noopener">Open the song on ChurchofJesusChrist.org</a>
+        <p>2. Come back here and choose both MP3s together.</p>
+        <button class="btn primary" id="learnChoose" style="align-self:flex-start">Choose the MP3s</button>
+        <input type="file" id="learnFile" accept="audio/*,.mp3" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+        <p class="note">The app takes the piano away using the Accompaniment, so it can hear just the singing. The Vocal MP3 alone works too, but it gets confused by the piano and usually needs fixing. The recordings stay on this device.</p>
+      </div>
+      <div class="step" id="learnBusy" hidden>
+        <div class="tap-now" style="text-align:center">Listening to the song…</div>
+        <div class="meter"><i id="learnProg"></i></div>
+      </div>
+      <div class="step" id="learnResult" hidden>
+        <p class="note" id="learnSummary"></p>
+        <div class="tap-stage">
+          <div class="tap-now" id="learnNow"></div>
+          <div class="tap-next" id="learnNext"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn small" id="learnPlay">Play to check</button>
+          <button class="btn small" id="learnMark" disabled>Singing starts now</button>
+        </div>
+        <p class="note">Play the recording and watch the big word. It should change right as each word is sung. If it’s wrong from the very start, play it again and tap <b>Singing starts now</b> the moment the first word is sung. If only a few words are off, tap along with the recording instead.</p>
+        <div class="btn-row" style="justify-content:flex-start">
+          <button class="btn small primary" id="learnSave">Save rhythm</button>
+          <button class="btn small" id="learnTap">Tap along with the recording</button>
+          <button class="btn small" id="learnOther">Choose different MP3s</button>
+        </div>
+      </div>
+      <p class="error" id="learnMsg" hidden></p>
     </div>
   </div>
 </div>
@@ -525,9 +567,10 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
         <label class="check" id="useTapsRow" hidden><input type="checkbox" id="useTaps"> Follow the rhythm I tapped</label>
         <div class="btn-row" style="justify-content:flex-start">
           <button class="btn small" id="editWordsBtn">Edit words</button>
+          <button class="btn small" id="learnBtn">Learn from the recording</button>
           <button class="btn small" id="teachBtn">Teach the rhythm</button>
         </div>
-        <p class="note">Without a tapped rhythm, the ball hops once per syllable at a steady beat.</p>
+        <p class="note">Without a learned or tapped rhythm, the ball hops once per syllable at a steady beat.</p>
       </div>
       <hr class="soft">
       <div class="step">
@@ -1059,7 +1102,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   function openSheet(id) { document.getElementById(id).hidden = false; }
   function closeSheet(id) { document.getElementById(id).hidden = true; }
   document.querySelectorAll(".sheet").forEach((sh) => {
-    sh.addEventListener("click", (e) => { if (e.target === sh || e.target.closest("[data-close]")) { sh.hidden = true; if (sh.id === "tapSheet") tapCancel(); } });
+    sh.addEventListener("click", (e) => { if (e.target === sh || e.target.closest("[data-close]")) { sh.hidden = true; if (sh.id === "tapSheet") tapCancel(); if (sh.id === "learnSheet") stopLearnAudio(); } });
   });
 
   // ---- Song picker ----
@@ -1109,7 +1152,9 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     $("#wordsMsg").hidden = true;
     openSheet("wordsSheet");
   }
-  $("#saveWords").addEventListener("click", () => {
+  $("#saveWords").addEventListener("click", () => saveWords(false));
+  $("#saveLearn").addEventListener("click", () => saveWords(true));
+  function saveWords(thenLearn) {
     const text = $("#wordsText").value;
     const lines = parseLyrics(text);
     const msg = $("#wordsMsg");
@@ -1123,7 +1168,8 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     closeSheet("wordsSheet");
     loadSong(wordsFor);
     if (!ok) toast("This browser won't save the words, so they'll be gone after you close the page.");
-  });
+    if (thenLearn) openLearn();
+  }
   $("#deleteWords").addEventListener("click", () => {
     delete store[wordsFor]; saveStore();
     closeSheet("wordsSheet");
@@ -1285,13 +1331,43 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     if (!current) return;
     closeSheet("panelSheet");
     tapWords = current.tl.words.map((w) => w.text);
-    taps = []; tapEnd = null;
+    taps = []; tapEnd = null; tapUsingRec = false;
     if (phase === "playing") { phase = "paused"; setPlayIcon(false); }
+    const hasRec = learn.id === current.id && !!learn.audio;
+    $("#tapPlayRec").hidden = !hasRec;
+    $("#tapPlayRec").textContent = "Play the recording while I tap";
     updateTapUi(); openSheet("tapSheet");
   }
-  function tapCancel() { taps = []; tapEnd = null; }
+  function tapCancel() { taps = []; tapEnd = null; tapUsingRec = false; if (learn.audio) learn.audio.pause(); }
+  let tapUsingRec = false;
+  // With the recording playing, time comes from the recording and each tap snaps to the nearest sung note.
+  function tapClock() {
+    const a = learn.audio;
+    if (tapUsingRec && a && !a.paused) {
+      let t = a.currentTime;
+      const on = learn.an ? learn.an.onsets : null;
+      if (on) { // people tap a little after they hear the word, so look mostly just before the tap
+        let best = null, bd = Infinity;
+        for (const o of on) {
+          if (o.t > t + 0.1) break;
+          const d = o.t - t; if (d < -0.25 || o.s < 0.15) continue;
+          const score = Math.abs(d + 0.07); if (score < bd) { bd = score; best = o.t; }
+        }
+        if (best !== null) t = best;
+      }
+      return t * 1000;
+    }
+    return performance.now();
+  }
+  $("#tapPlayRec").addEventListener("click", () => {
+    const a = learn.audio; if (!a) return;
+    if (!a.paused) { a.pause(); tapUsingRec = false; $("#tapPlayRec").textContent = "Play the recording while I tap"; return; }
+    taps = []; tapEnd = null; updateTapUi();
+    a.currentTime = 0; a.play().catch(() => {});
+    tapUsingRec = true; $("#tapPlayRec").textContent = "Stop the recording";
+  });
   function doTap() {
-    const now = performance.now();
+    const now = tapClock();
     if (tapEnd !== null) return;
     if (!taps.length) tapT0 = now;
     if (taps.length < tapWords.length) taps.push(Math.round(now - tapT0));
@@ -1316,9 +1392,405 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   $("#tapSave").addEventListener("click", () => {
     const e = store[current.id];
     e.taps = taps.slice(); e.end = tapEnd; e.useTaps = true;
+    if (learn.audio) learn.audio.pause();
+    tapUsingRec = false;
     saveStore(); closeSheet("tapSheet"); loadSong(current.id);
     toast("Rhythm saved. The ball will follow it now.");
   });
+
+  // ================= Learn the rhythm from a recording =================
+  // 1) Find where notes start (spectral flux over the voice range), 2) estimate the beat,
+  // 3) pick one note start per syllable with dynamic programming, favouring strong notes and
+  //    musically sensible gaps (half, whole, dotted, double beats; longer rests at line ends).
+  function fftPrep(N) {
+    const bits = Math.log2(N), rev = new Uint32Array(N);
+    for (let i = 0; i < N; i++) { let r = 0, x = i; for (let b = 0; b < bits; b++) { r = (r << 1) | (x & 1); x >>= 1; } rev[i] = r; }
+    const cos = new Float32Array(N / 2), sin = new Float32Array(N / 2);
+    for (let k = 0; k < N / 2; k++) { cos[k] = Math.cos((2 * Math.PI * k) / N); sin[k] = -Math.sin((2 * Math.PI * k) / N); }
+    return { N, rev, cos, sin };
+  }
+  function fft(re, im, P) {
+    const N = P.N, rev = P.rev, cs = P.cos, sn = P.sin;
+    for (let i = 0; i < N; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let size = 2; size <= N; size <<= 1) {
+      const half = size >> 1, step = N / size;
+      for (let i = 0; i < N; i += size) {
+        for (let j = 0, k = 0; j < half; j++, k += step) {
+          const a = i + j, b = a + half;
+          const tr = re[b] * cs[k] - im[b] * sn[k], ti = re[b] * sn[k] + im[b] * cs[k];
+          re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        }
+      }
+    }
+  }
+  function toMono22(buf) {
+    const ch = buf.numberOfChannels, len = buf.length;
+    let sr = buf.sampleRate, mono = new Float32Array(len);
+    for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) mono[i] += d[i] / ch; }
+    while (sr > 30000) { const h = new Float32Array(mono.length >> 1); for (let i = 0; i < h.length; i++) h[i] = (mono[2 * i] + mono[2 * i + 1]) * 0.5; mono = h; sr /= 2; }
+    return { mono, sr };
+  }
+  function hann(N) { const w = new Float32Array(N); for (let i = 0; i < N; i++) w[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1)); return w; }
+  // magnitude spectrum of the frame starting at sample `start` (zero outside the signal)
+  function frameMag(mono, start, P, win, re, im, out) {
+    const N = P.N;
+    for (let i = 0; i < N; i++) { const j = start + i; re[i] = j >= 0 && j < mono.length ? mono[j] * win[i] : 0; im[i] = 0; }
+    fft(re, im, P);
+    for (let k = 0; k < N / 2; k++) out[k] = Math.hypot(re[k], im[k]);
+  }
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  // Finds where sung notes start. With the accompaniment recording as well, the piano is
+  // subtracted out first, which leaves (almost) just the voices.
+  async function analyzeRecording(buf, onProg, accBuf) {
+    const A = toMono22(buf), sr = A.sr, mono = A.mono;
+    const N = 1024, H = 256, P = fftPrep(N), win = hann(N), re = new Float32Array(N), im = new Float32Array(N);
+    const frames = Math.max(0, Math.floor((mono.length - N) / H)), fps = sr / H;
+    const lo = Math.max(1, Math.floor((150 * N) / sr)), hi = Math.min(N / 2 - 1, Math.ceil((3500 * N) / sr));
+    const m1 = new Float32Array(N / 2), m2 = new Float32Array(N / 2);
+
+    // --- line up the accompaniment with the vocal recording, and match its loudness ---
+    let acc = null, lagS = 0, gain = 1, accOk = false, accMatch = 0;
+    if (accBuf) {
+      const B = toMono22(accBuf);
+      if (Math.abs(B.sr - sr) < 1) {
+        acc = B.mono;
+        const fA = Math.max(0, Math.floor((acc.length - N) / H));
+        const env = (sig, n, out) => { for (let f = 0; f < n; f++) { frameMag(sig, f * H, P, win, re, im, m1); let e = 0; for (let k = lo; k <= hi; k++) e += m1[k]; out[f] = e; } };
+        const eV = new Float32Array(frames), eA = new Float32Array(fA);
+        env(mono, frames, eV); onProg(0.1); await tick();
+        env(acc, fA, eA); onProg(0.2); await tick();
+        // compare loudness changes (not loudness) so the voices don't dominate the match
+        const d = (e) => { const o = new Float32Array(e.length); for (let i = 1; i < e.length; i++) o[i] = Math.max(0, Math.log(1 + e[i]) - Math.log(1 + e[i - 1])); return o; };
+        const dV = d(eV), dA = d(eA);
+        const maxLag = Math.round(12 * fps);
+        const nrm = (x) => { let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; return Math.sqrt(s) || 1; };
+        const nV = nrm(dV), nA = nrm(dA), cc = new Float32Array(2 * maxLag + 1);
+        for (let lag = -maxLag; lag <= maxLag; lag++) {
+          let s = 0;
+          const a0 = Math.max(0, -lag), a1 = Math.min(frames, fA - lag);
+          for (let i = a0; i < a1; i++) s += dV[i] * dA[i + lag];
+          cc[lag + maxLag] = s / (nV * nA);
+        }
+        // a repeating piano part matches at several offsets: check the best few by comparing the notes themselves
+        const cands = [];
+        for (let i = 1; i < cc.length - 1; i++) if (cc[i] >= cc[i - 1] && cc[i] > cc[i + 1]) cands.push(i);
+        cands.sort((x, y) => cc[y] - cc[x]);
+        const step = Math.max(1, Math.floor(frames / 700));
+        const specMatch = (off) => {
+          let s = 0, n1 = 0, n2 = 0;
+          for (let f = 0; f < frames; f += step) {
+            const j = f * H + off; if (j < 0 || j + N > acc.length) continue;
+            frameMag(mono, f * H, P, win, re, im, m1); frameMag(acc, j, P, win, re, im, m2);
+            for (let k = lo; k <= hi; k++) { s += m1[k] * m2[k]; n1 += m1[k] * m1[k]; n2 += m2[k] * m2[k]; }
+          }
+          return s / (Math.sqrt(n1 * n2) || 1);
+        };
+        let bestM = -1, bestLag = 0;
+        for (const i of cands.slice(0, 6)) { if (cc[i] < 0.15) break; const m = specMatch((i - maxLag) * H); if (m > bestM) { bestM = m; bestLag = i - maxLag; } }
+        accMatch = bestM;
+        if (bestM > 0.3) {
+          accOk = true;
+          // refine to a quarter frame
+          let bS = -Infinity;
+          for (let q = -3; q <= 3; q++) { const off = bestLag * H + q * (H / 4); const m = q === 0 ? bestM : specMatch(off); if (m > bS) { bS = m; lagS = off; } }
+          // loudness of the piano inside the vocal mix: a low percentile of the ratio, i.e. frames with no singing
+          const rat = [];
+          for (let f = 0; f < frames; f++) { const j = f + Math.round(lagS / H); if (j >= 0 && j < fA && eA[j] > 1e-3) rat.push(eV[f] / eA[j]); }
+          rat.sort((x, y) => x - y);
+          gain = rat.length ? rat[Math.floor(rat.length * 0.2)] : 1;
+        }
+      }
+      onProg(0.3); await tick();
+    }
+
+    // --- main pass: per frame, voice spectrum (vocal minus piano), note-start strength, melody pitch ---
+    // One 2048-point FFT per frame (93 ms window, 23 ms hop) serves both note starts and pitch.
+    const N2 = 2048, H2 = H * 2, P2 = fftPrep(N2), win2 = hann(N2), re2 = new Float32Array(N2), im2 = new Float32Array(N2), binHz = sr / N2;
+    const F = Math.max(0, Math.floor((mono.length - N2) / H2)), fps2 = sr / H2, half = N2 / 2;
+    const lo2 = Math.max(1, Math.floor(150 / binHz)), hi2 = Math.min(half - 2, Math.ceil(3500 / binHz)), nb = hi2 - lo2 + 1;
+    const flux = new Float32Array(F), pitch = new Float32Array(F), sal = new Float32Array(F);
+    const prevL = new Float32Array(nb), cur = new Float32Array(nb), v2 = new Float32Array(half);
+    let ring = accOk ? [new Float32Array(half), new Float32Array(half), new Float32Array(half)] : null;
+    const NC = Math.floor(Math.log2(1000 / 160) * 48), candBins = new Float32Array(NC * 8);
+    for (let c = 0; c < NC; c++) { const f0 = 160 * Math.pow(2, c / 48); for (let h = 0; h < 8; h++) candBins[c * 8 + h] = (f0 * (h + 1)) / binHz; }
+    const hw = [1, 0.85, 0.72, 0.61, 0.52, 0.44, 0.38, 0.32];
+    const p0 = accOk ? 0.3 : 0, pr = 1 - p0;
+    if (accOk) { frameMag(acc, -H2 + lagS, P2, win2, re2, im2, ring[0]); frameMag(acc, lagS, P2, win2, re2, im2, ring[1]); }
+    for (let f = 0; f < F; f++) {
+      frameMag(mono, f * H2, P2, win2, re2, im2, v2);
+      if (accOk) {
+        const r = ring.shift(); frameMag(acc, (f + 1) * H2 + lagS, P2, win2, re2, im2, r); ring.push(r);
+        // vocal minus the loudest nearby piano value (over-subtract a little to be safe)
+        const g = gain * 1.25, A0 = ring[0], A1 = ring[1], A2 = ring[2];
+        for (let k = 1; k < half - 1; k++) {
+          const a = Math.max(A0[k], A1[k - 1], A1[k], A1[k + 1], A2[k]);
+          v2[k] = Math.max(0, v2[k] - g * a);
+        }
+      }
+      // SuperFlux: compare with the max of nearby bins in the previous frame, so vibrato isn't a new note
+      let s = 0;
+      for (let b = 0; b < nb; b++) cur[b] = Math.log(1 + 100 * v2[b + lo2]);
+      for (let b = 0; b < nb; b++) {
+        const ref = Math.max(prevL[b], b > 0 ? prevL[b - 1] : 0, b + 1 < nb ? prevL[b + 1] : 0);
+        const dd = cur[b] - ref; if (dd > 0) s += dd;
+      }
+      prevL.set(cur);
+      flux[f] = s;
+      // strongest single pitch (harmonic sum) between 160 and 1000 Hz
+      for (let k = 0; k < half; k++) v2[k] = Math.sqrt(v2[k]);
+      let best = 0, bc = 0;
+      for (let c = 0; c < NC; c++) {
+        let q = 0;
+        for (let h = 0; h < 8; h++) { const b = candBins[c * 8 + h]; if (b >= half - 1) break; const k = b | 0, fr = b - k; q += hw[h] * (v2[k] * (1 - fr) + v2[k + 1] * fr); }
+        if (q > best) { best = q; bc = c; }
+      }
+      pitch[f] = bc / 4; sal[f] = best;
+      if (f % 300 === 0) { onProg(p0 + (pr * f) / F); await tick(); }
+    }
+    onProg(1);
+    const frames2 = F;
+    // --- pick note starts ---
+    const pre = new Float64Array(frames2 + 1);
+    for (let i = 0; i < frames2; i++) pre[i + 1] = pre[i] + flux[i];
+    let mx = 0; for (let i = 0; i < frames2; i++) if (flux[i] > mx) mx = flux[i];
+    const wb = Math.round(0.25 * fps2), wa = Math.round(0.08 * fps2), minGap = Math.round(0.14 * fps2);
+    const on = [];
+    for (let f = 2; f < frames2 - 2; f++) {
+      const v = flux[f];
+      if (v < flux[f - 1] || v < flux[f + 1] || v < flux[f - 2] || v < flux[f + 2]) continue;
+      const a = Math.max(0, f - wb), b = Math.min(frames2, f + wa + 1);
+      if (v < ((pre[b] - pre[a]) / (b - a)) * 1.3 + 0.03 * mx) continue;
+      const last = on[on.length - 1];
+      if (last && f - last.f < minGap) { if (v > last.s) { last.f = f; last.t = (f * H2 + N2 * 0.35) / sr; last.s = v; } continue; }
+      on.push({ f, t: (f * H2 + N2 * 0.35) / sr, s: v });
+    }
+    const ss = on.map((o) => o.s).sort((x, y) => x - y);
+    const ref = ss[Math.floor(ss.length * 0.9)] || 1;
+
+    // A new sung syllable shows a change of pitch, or a short dip in the voice (a consonant or a
+    // breath). A piano chord under a held note has neither, so it gets little weight.
+    const salSorted = Array.from(sal).sort((x, y) => x - y), sal90 = salSorted[Math.floor(frames2 * 0.9)] || 1;
+    const voicedAt = (i) => sal[i] > 0.3 * sal90;
+    const medPitch = (a, b) => {
+      const v = [];
+      for (let i = Math.max(0, a); i <= Math.min(frames2 - 1, b); i++) if (voicedAt(i)) v.push(pitch[i]);
+      if (v.length < Math.max(2, (b - a + 1) * 0.4)) return null;
+      v.sort((x, y) => x - y); return v[v.length >> 1];
+    };
+    const medSal = (a, b) => { const v = []; for (let i = Math.max(0, a); i <= Math.min(frames2 - 1, b); i++) v.push(sal[i]); v.sort((x, y) => x - y); return v.length ? v[v.length >> 1] : 0; };
+    const fr = (sec) => Math.round(sec * fps2);
+    on.forEach((o) => {
+      const after = medPitch(o.f + fr(0.05), o.f + fr(0.14));
+      let vf = 0;
+      if (after !== null) {
+        const before = medPitch(o.f - fr(0.14), o.f - fr(0.04));
+        const change = before === null ? 2 : Math.abs(after - before);
+        let mn = Infinity; for (let i = Math.max(0, o.f - fr(0.08)); i <= o.f + 1 && i < frames2; i++) mn = Math.min(mn, sal[i]);
+        const dip = mn / Math.max(1e-9, medSal(o.f + fr(0.05), o.f + fr(0.14)));
+        vf = Math.max(Math.min(1, change / 0.8), Math.min(1, Math.max(0, (0.75 - dip) / 0.4)));
+      }
+      o.voice = vf;
+      o.s = Math.min(1.5, o.s / ref) * (0.12 + 0.88 * vf);
+    });
+
+    // beat length from the rhythm of note starts, nudged toward a typical singing pace
+    const curve = new Float32Array(frames2);
+    on.forEach((o) => { curve[o.f] = o.s; });
+    let beat = 0.55, bestV = -Infinity;
+    for (let lag = Math.round(0.28 * fps2); lag <= Math.round(1.1 * fps2); lag++) {
+      let s = 0;
+      for (const o of on) { for (let d = -1; d <= 1; d++) { const j = o.f + lag + d; if (j < frames2) s += o.s * curve[j]; } }
+      const sec = lag / fps2, w = Math.exp(-0.5 * Math.pow(Math.log2(sec / 0.55) / 0.8, 2));
+      if (s * w > bestV) { bestV = s * w; beat = sec; }
+    }
+    return { onsets: on, beat, duration: mono.length / sr, usedAccompaniment: accOk, accOffset: lagS / sr, accMatch };
+  }
+  const SKIP = 0.6, RW = 0.4, PW = 1.5, TOL = 0.14; // tuned on test recordings
+  function alignSyllables(tl, an, startMark) {
+    const syl = [];
+    tl.words.forEach((w, wi) => { for (let k = 0; k < w.syl; k++) syl.push({ wi, ls: k === 0 && w.first && wi > 0, vs: k === 0 && w.first && tl.lines[w.line].verseStart }); });
+    const on = an.onsets.filter((o) => o.t >= startMark - 0.05);
+    const S = syl.length, M = on.length;
+    if (!S || M < S * 0.6) return null;
+    // picking a faint note start costs a lot more than picking a clear one (log), skipping a clear one costs too
+    const T = on.map((o) => o.t), St = on.map((o) => o.s), Sc = on.map((o) => PW * Math.log(o.s + 0.03)), pre = new Float64Array(M + 1);
+    for (let i = 0; i < M; i++) pre[i + 1] = pre[i] + St[i];
+    const beat = an.beat, NEG = -1e18, VIRT = PW * Math.log(0.1);
+    const f = new Float64Array(S * M).fill(NEG), back = new Int32Array(S * M).fill(-1), split = new Uint8Array(S * M);
+    const RAT = [0.5, 0.75, 1, 1.5, 2, 3, 4], FR = [0, 0.5, 1 / 3, 2 / 3];
+    const cost = (dt, ls) => {
+      const r = dt / beat;
+      // how far (in seconds) the gap is from a whole, half, dotted or double beat
+      let dev = 9; for (const q of RAT) { const d = Math.abs(dt - q * beat); if (d < dev) dev = d; }
+      let c = Math.min(1.5, RW * (dev / TOL) * (dev / TOL)); if (ls) c *= 0.35; if (r < 0.3) c += 4;
+      return c;
+    };
+    const maxGap = (j) => beat * (syl[j].vs ? 14 : syl[j].ls ? 7 : 4.2);
+    const firstLimit = startMark > 0 ? startMark + 1.5 : Infinity;
+    for (let i = 0; i < M; i++) if (T[i] <= firstLimit) f[i] = Sc[i];
+    for (let j = 1; j < S; j++) {
+      const ls = syl[j].ls, row = j * M, prow = (j - 1) * M;
+      const lim1 = maxGap(j), lim2 = j >= 2 ? maxGap(j) + maxGap(j - 1) : 0;
+      for (let i = 0; i < M; i++) {
+        let best = NEG, arg = -1, sp = 0;
+        for (let k = i - 1; k >= 0; k--) {
+          const dt = T[i] - T[k];
+          if (dt > Math.max(lim1, lim2)) break;
+          if (dt < 0.1) continue;
+          const skipped = SKIP * (pre[i] - pre[k + 1]);
+          // syllable j-1 sits on note start k
+          const pv = f[prow + k];
+          if (pv !== NEG && dt <= lim1) { const v = pv - cost(dt, ls) - skipped; if (v > best) { best = v; arg = k; sp = 0; } }
+          // or no note start was heard for syllable j-1: place it between k (syllable j-2) and i
+          if (j >= 2 && dt >= 0.25) {
+            const pv2 = f[(j - 2) * M + k];
+            if (pv2 !== NEG) for (let q = 1; q < 4; q++) {
+              const tv = dt * FR[q];
+              const v = pv2 + VIRT - cost(tv, syl[j - 1].ls) - cost(dt - tv, ls) - skipped;
+              if (v > best) { best = v; arg = k; sp = q; }
+            }
+          }
+        }
+        if (arg >= 0) { f[row + i] = best + Sc[i]; back[row + i] = arg; split[row + i] = sp; }
+      }
+    }
+    let bi = -1, bv = NEG;
+    const lastRow = (S - 1) * M;
+    for (let i = 0; i < M; i++) if (f[lastRow + i] > bv) { bv = f[lastRow + i]; bi = i; }
+    if (bi < 0) return null;
+    const times = new Float64Array(S);
+    let guessed = 0;
+    for (let j = S - 1, i = bi; j >= 0; ) {
+      times[j] = T[i];
+      if (j === 0) break;
+      const k = back[j * M + i], sp = split[j * M + i];
+      if (k < 0) return null;
+      if (sp) { times[j - 1] = T[k] + (T[i] - T[k]) * FR[sp]; guessed++; j -= 2; }
+      else j -= 1;
+      i = k;
+      if (j >= 0) times[j] = T[i];
+    }
+    const starts = [];
+    syl.forEach((s, j) => { if (starts[s.wi] === undefined) starts[s.wi] = times[j]; });
+    return { starts, end: times[S - 1] + beat * 1.5, guessed };
+  }
+
+  const learn = { id: null, audio: null, url: null, an: null, al: null, startMark: 0, playing: false, ctx: null };
+  const learnFile = $("#learnFile");
+  function showLearn(v) { $("#learnPick").hidden = v !== "pick"; $("#learnBusy").hidden = v !== "busy"; $("#learnResult").hidden = v !== "result"; }
+  function learnFail(text) { showLearn("pick"); const m = $("#learnMsg"); m.textContent = text; m.hidden = false; }
+  function fmtTime(t) { t = Math.round(t); const m = Math.floor(t / 60), s = t % 60; return m + ":" + String(s).padStart(2, "0"); }
+  function openLearn() {
+    if (!current) return;
+    closeSheet("panelSheet");
+    if (phase === "playing") { phase = "paused"; setPlayIcon(false); }
+    $("#learnTitle").textContent = current.song.num + ". " + current.song.title;
+    $("#learnLink").href = songUrl(current.song);
+    $("#learnMsg").hidden = true;
+    if (learn.id === current.id && learn.an) runAlign(); // the words may have changed since
+    if (learn.id === current.id && learn.al) { showLearn("result"); renderLearn(); } else showLearn("pick");
+    openSheet("learnSheet");
+  }
+  function stopLearnAudio() {
+    if (learn.audio) learn.audio.pause();
+    learn.playing = false;
+    $("#learnPlay").textContent = "Play to check";
+    $("#learnMark").disabled = true;
+  }
+  function runAlign() { learn.al = alignSyllables(current.tl, learn.an, learn.startMark); }
+  function renderLearn() {
+    const words = current.tl.words;
+    const g = learn.al.guessed || 0;
+    $("#learnSummary").textContent = "Matched all " + words.length + " words. The singing starts at " + fmtTime(learn.al.starts[0]) + " in the recording." +
+      (learn.an.usedAccompaniment ? " Used the Accompaniment to hear just the singing." : learn.an.accMatch ? " The two MP3s didn't seem to match, so only the singing track was used. Check carefully." : " Only the Vocal MP3 was used, so check carefully.") +
+      (g ? " " + g + (g === 1 ? " syllable was" : " syllables were") + " hard to hear and had to be guessed." : "");
+    updateLearnPreview(true);
+  }
+  function updateLearnPreview(force) {
+    if (!learn.al || !current) return;
+    const words = current.tl.words, st = learn.al.starts;
+    const t = learn.audio && (learn.playing || force) ? learn.audio.currentTime : 0;
+    let i = -1;
+    while (i + 1 < st.length && st[i + 1] <= t) i++;
+    $("#learnNow").textContent = i < 0 ? "…" : words[i].text;
+    $("#learnNext").textContent = words.slice(i + 1, i + 6).map((w) => w.text).join(" ");
+    if (learn.playing && learn.audio.ended) stopLearnAudio();
+  }
+  $("#learnChoose").addEventListener("click", () => learnFile.click());
+  $("#learnOther").addEventListener("click", () => { stopLearnAudio(); showLearn("pick"); });
+  learnFile.addEventListener("change", async () => {
+    let files = Array.from(learnFile.files || []).slice(0, 2);
+    learnFile.value = "";
+    if (!files.length || !current) return;
+    stopLearnAudio();
+    $("#learnMsg").hidden = true;
+    showLearn("busy"); $("#learnProg").style.width = "0%";
+    try {
+      const ctx = actx || learn.ctx || (learn.ctx = new (window.AudioContext || window.webkitAudioContext)());
+      const read = (file) => (file.arrayBuffer ? file.arrayBuffer() : new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsArrayBuffer(file); }));
+      const decode = async (file) => { const data = await read(file); return new Promise((res, rej) => ctx.decodeAudioData(data, res, rej)); };
+      // which one is the accompaniment? Go by the file name first.
+      const isAcc = (f) => /accomp|instrument|karaoke|minus/i.test(f.name), isVoc = (f) => /vocal|voice|sing/i.test(f.name);
+      if (files.length === 2 && (isAcc(files[0]) || (isVoc(files[1]) && !isVoc(files[0])))) files = [files[1], files[0]];
+      const known = files.length < 2 || isAcc(files[1]) || isVoc(files[0]);
+      $("#learnProg").style.width = "3%";
+      const bufs = [];
+      for (const f of files) bufs.push(await decode(f));
+      const prog = (base, span) => (p) => { $("#learnProg").style.width = Math.round((base + p * span) * 100) + "%"; };
+      let order = [0, 1];
+      if (!known) { // names didn't say: the Vocal track has extra energy where voices sing, compared with its bass
+        const midRatio = (buf) => {
+          const { mono, sr } = toMono22(buf), N = 1024, P = fftPrep(N), w = hann(N), re = new Float32Array(N), im = new Float32Array(N), m = new Float32Array(N / 2);
+          const b = (hz) => Math.round((hz * N) / sr);
+          let mid = 0, low = 0;
+          for (let st = 0; st + N < mono.length; st += N * 8) {
+            frameMag(mono, st, P, w, re, im, m);
+            for (let k = b(300); k <= b(3000); k++) mid += m[k];
+            for (let k = Math.max(1, b(50)); k < b(250); k++) low += m[k];
+          }
+          return mid / (low || 1e-9);
+        };
+        if (midRatio(bufs[1]) > midRatio(bufs[0])) order = [1, 0];
+      }
+      const an = await analyzeRecording(bufs[order[0]], prog(0, 1), bufs[order[1]] || null);
+      const vocal = files[order[0]];
+      if (learn.url) URL.revokeObjectURL(learn.url);
+      learn.id = current.id; learn.url = URL.createObjectURL(vocal);
+      learn.audio = new Audio(learn.url); learn.audio.preload = "auto";
+      learn.an = an; learn.al = null; learn.startMark = 0;
+      runAlign();
+      if (!learn.al) { learnFail("The words didn't match this recording. Check that the words are for this song and that you chose its MP3s, or use Teach the rhythm to tap along."); return; }
+      showLearn("result"); renderLearn();
+    } catch (e) {
+      learnFail("Those files couldn't be read. Choose the MP3s you downloaded from the song's page.");
+    }
+  });
+  $("#learnPlay").addEventListener("click", () => {
+    const a = learn.audio; if (!a || !learn.al) return;
+    if (learn.playing) { stopLearnAudio(); return; }
+    if (a.ended || a.currentTime < 0.05 || a.currentTime > learn.al.end) a.currentTime = Math.max(0, learn.al.starts[0] - 2);
+    a.play().then(() => { learn.playing = true; $("#learnPlay").textContent = "Pause"; $("#learnMark").disabled = false; }).catch(() => {});
+  });
+  $("#learnMark").addEventListener("click", () => {
+    if (!learn.playing) return;
+    const prevAl = learn.al;
+    learn.startMark = Math.max(0, learn.audio.currentTime - 0.3);
+    runAlign();
+    if (!learn.al) { learn.al = prevAl; toast("Couldn't line the words up from there. Try tapping right as the first word is sung."); return; }
+    renderLearn();
+    toast("Lined the words up from there. Keep watching to check.");
+  });
+  $("#learnSave").addEventListener("click", () => {
+    if (!learn.al) return;
+    const st = learn.al.starts, t0 = st[0], e = store[current.id];
+    e.taps = st.map((t) => Math.round((t - t0) * 1000));
+    e.end = Math.round((learn.al.end - t0) * 1000);
+    e.useTaps = true; e.source = "recording";
+    stopLearnAudio(); saveStore(); closeSheet("learnSheet"); loadSong(current.id);
+    toast("Rhythm saved from the recording. The ball will follow it now.");
+  });
+  $("#learnTap").addEventListener("click", () => { stopLearnAudio(); closeSheet("learnSheet"); openTap(); });
 
   // ================= Grown-ups panel =================
   function updateTools() {
@@ -1335,6 +1807,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   $("#useTaps").addEventListener("change", (ev) => { store[current.id].useTaps = ev.target.checked; saveStore(); loadSong(current.id); });
   $("#editWordsBtn").addEventListener("click", () => { closeSheet("panelSheet"); openWords(current.id); });
   $("#teachBtn").addEventListener("click", openTap);
+  $("#learnBtn").addEventListener("click", openLearn);
   $("#fsBtn").addEventListener("click", () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} });
   $("#copySongs").addEventListener("click", async () => {
     const data = JSON.stringify({ lambSongs: 1, songs: store });
@@ -1729,6 +2202,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     updateShepherd(dt, clock);
     updateLamb(dt, clock);
     updateParts(dt, clock);
+    if (learn.playing) updateLearnPreview();
     requestAnimationFrame(frame);
   }
 
@@ -1748,6 +2222,8 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     },
     play: () => playBtn.click(),
     jumpTo: (sec) => { songT = sec; },
+    analyzeRecording, alignSyllables, get learnState() { return learn; }, get store() { return store; },
+    get tl() { return current && current.tl; },
     get state() { return { phase, songT, curWord, mood, lamb: L.state, shep: S.phase }; }
   };
 })();
