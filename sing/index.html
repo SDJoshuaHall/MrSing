@@ -349,6 +349,17 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
         <radialGradient id="skinG" cx="0.6" cy="0.36" r="0.72"><stop offset="0" stop-color="#ECC29E"/><stop offset="1" stop-color="#C88C64"/></radialGradient>
         <linearGradient id="beardG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A563D"/><stop offset="1" stop-color="#5A3E2B"/></linearGradient>
         <linearGradient id="staffG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#94704A"/><stop offset="1" stop-color="#5C3F27"/></linearGradient>
+        <linearGradient id="shepSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4E3826" stop-opacity="0.42"/><stop offset="0.45" stop-color="#4E3826" stop-opacity="0"/><stop offset="0.8" stop-color="#FFF6E0" stop-opacity="0"/><stop offset="1" stop-color="#FFF6E0" stop-opacity="0.5"/></linearGradient>
+        <linearGradient id="shepLow" x1="0" y1="0" x2="0" y2="1"><stop offset="0.8" stop-color="#3E2C1E" stop-opacity="0"/><stop offset="1" stop-color="#3E2C1E" stop-opacity="0.38"/></linearGradient>
+        <linearGradient id="beltShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E2C1E" stop-opacity="0.35"/><stop offset="1" stop-color="#3E2C1E" stop-opacity="0"/></linearGradient>
+        <radialGradient id="handG" cx="0.62" cy="0.32" r="0.75"><stop offset="0" stop-color="#F1CBA8"/><stop offset="0.7" stop-color="#D59B72"/><stop offset="1" stop-color="#B07A55"/></radialGradient>
+        <radialGradient id="treeG" cx="0.66" cy="0.3" r="0.8"><stop offset="0" stop-color="#A8DC82"/><stop offset="0.45" stop-color="#6DAE52"/><stop offset="1" stop-color="#2F6A27"/></radialGradient>
+        <linearGradient id="trunkG" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#8A6849"/><stop offset="1" stop-color="#4E3725"/></linearGradient>
+        <radialGradient id="petalG" cx="0.5" cy="0.15" r="0.95"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.75" stop-color="#F6F4EC"/><stop offset="1" stop-color="#D9D6C8"/></radialGradient>
+        <clipPath id="robeClip"><path d="M-58 -4 L58 -4 L44 -192 Q0 -206 -44 -192 Z"/></clipPath>
+        <clipPath id="hoodClip"><path d="M-40 -4 Q-44 -46 0 -48 Q44 -46 40 -4 L46 42 L-46 42Z"/></clipPath>
+        <filter id="soft3" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+        <filter id="soft8" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
       </defs>
       <rect x="-1500" y="-600" width="4000" height="1300" fill="url(#skyG)"/>
       <g id="sun" transform="translate(860 60)"><circle r="200" fill="url(#sunG)"/></g>
@@ -360,10 +371,15 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     <svg class="layer" id="lyHills" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <g id="farHills"></g>
       <rect x="-1500" y="360" width="4000" height="110" fill="url(#hazeG)"/>
+      <path d="M-1500 482 Q-300 444 300 472 Q700 496 1100 462 Q1600 438 2500 482" fill="none" stroke="#2E5A22" stroke-width="16" opacity="0.28" filter="url(#soft8)"/>
       <path d="M-1500 482 Q-300 444 300 472 Q700 496 1100 462 Q1600 438 2500 482 V900 H-1500Z" fill="url(#midHillG)"/>
+      <path d="M-1500 470 Q-300 432 300 460 Q700 484 1100 450 Q1600 426 2500 470 L2500 520 Q1600 478 1100 502 Q700 536 300 512 Q-300 484 -1500 520Z" fill="#2E5A22" opacity="0.12" filter="url(#soft8)"/>
+      <path d="M-1500 482 Q-300 444 300 472 Q700 496 1100 462 Q1600 438 2500 482" fill="none" stroke="#E4F6B8" stroke-width="3" opacity="0.65" filter="url(#soft3)"/>
     </svg>
     <svg class="layer" id="lyMid" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <path d="M-1500 526 Q-200 502 400 521 Q800 536 1200 516 Q1700 502 2500 526" fill="none" stroke="#24481A" stroke-width="18" opacity="0.3" filter="url(#soft8)"/>
       <path d="M-1500 526 Q-200 502 400 521 Q800 536 1200 516 Q1700 502 2500 526 V900 H-1500Z" fill="url(#meadowG)"/>
+      <path d="M-1500 526 Q-200 502 400 521 Q800 536 1200 516 Q1700 502 2500 526" fill="none" stroke="#E4F6B8" stroke-width="3" opacity="0.6" filter="url(#soft3)"/>
       <g id="daisiesBack"></g>
       <rect id="gloom" x="-1500" y="-600" width="4000" height="1300" fill="#5D6A79" opacity="0"/>
     </svg>
@@ -373,6 +389,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       <g id="shep" style="display:none">
         <g id="shepInner">
           <path d="M54 2 L54 -284 C54 -330 6 -334 2 -294" fill="none" stroke="url(#staffG)" stroke-width="10" stroke-linecap="round"/>
+          <path d="M56.5 -6 L56.5 -284 C56.5 -322 16 -328 6 -300" fill="none" stroke="#D9B98E" stroke-width="2.2" stroke-linecap="round" opacity="0.7"/>
           <ellipse cx="-14" cy="2" rx="78" ry="11" fill="url(#shadowG)"/><ellipse cx="0" cy="1" rx="44" ry="5" fill="url(#contactG)"/>
           <ellipse cx="-22" cy="0" rx="17" ry="6" fill="#7A5A42"/>
           <ellipse cx="22" cy="0" rx="17" ry="6" fill="#7A5A42"/>
@@ -380,17 +397,34 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
           <path d="M-20 -150 Q-24 -80 -30 -6 M16 -110 Q22 -60 26 -6" fill="none" stroke="#B89A72" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
           <path d="M-46 -190 Q-14 -204 14 -198 L-14 -60 L-54 -14 Z" fill="url(#mantleG)" stroke="#5E432E" stroke-width="2.5" stroke-linejoin="round"/>
           <path d="M-50 -122 L50 -122 L49 -106 L-51 -106Z" fill="#B65B43" stroke="#7E3A28" stroke-width="2" stroke-linejoin="round"/>
+          <g clip-path="url(#robeClip)">
+            <rect x="-60" y="-210" width="120" height="212" fill="url(#shepSide)"/>
+            <rect x="-60" y="-210" width="120" height="212" fill="url(#shepLow)"/>
+            <rect x="-60" y="-106" width="120" height="16" fill="url(#beltShade)"/>
+            <path d="M40 -186 L52 -10" stroke="#FFF6E0" stroke-width="5" opacity="0.4" filter="url(#soft3)"/>
+          </g>
           <rect x="-12" y="-214" width="24" height="22" fill="#C98F68"/>
+          <ellipse cx="0" cy="-200" rx="30" ry="9" fill="url(#aoG)"/>
+          <g id="shepHoldAO" style="display:none">
+            <ellipse cx="6" cy="-112" rx="62" ry="13" fill="url(#aoG)"/>
+            <path d="M40 -188 Q22 -214 -4 -208" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round"/>
+            <path d="M40 -188 Q22 -214 -4 -208" fill="none" stroke="#D4BB94" stroke-width="20" stroke-linecap="round"/>
+            <path d="M40 -192 Q24 -216 0 -212" fill="none" stroke="#FFF4DC" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+          </g>
           <g id="armsDown">
             <path d="M-40 -186 Q-62 -150 -58 -112" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round"/>
             <path d="M-40 -186 Q-62 -150 -58 -112" fill="none" stroke="#E2CDAA" stroke-width="20" stroke-linecap="round"/>
-            <circle cx="-58" cy="-104" r="10" fill="url(#skinG)"/>
+            <path d="M-45 -184 Q-66 -150 -63 -114" fill="none" stroke="#9C7C5C" stroke-width="7" stroke-linecap="round" opacity="0.45"/>
+            <path d="M-36 -184 Q-56 -152 -53 -116" fill="none" stroke="#FFF4DC" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+            <circle cx="-58" cy="-104" r="10" fill="url(#handG)"/>
             <path d="M40 -186 Q62 -176 54 -160" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round"/>
             <path d="M40 -186 Q62 -176 54 -160" fill="none" stroke="#D4BB94" stroke-width="20" stroke-linecap="round"/>
-            <circle cx="54" cy="-158" r="10" fill="url(#skinG)"/>
+            <path d="M41 -182 Q58 -174 52 -162" fill="none" stroke="#FFF4DC" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+            <circle cx="54" cy="-158" r="10" fill="url(#handG)"/>
           </g>
           <g id="shepHead" transform="translate(0 -242)">
             <path d="M-40 -4 Q-44 -46 0 -48 Q44 -46 40 -4 L46 42 L-46 42Z" fill="url(#clothG)" stroke="#A8906C" stroke-width="2.5" stroke-linejoin="round"/>
+            <g clip-path="url(#hoodClip)"><rect x="-48" y="-50" width="96" height="94" fill="url(#shepSide)"/></g>
             <ellipse cx="0" cy="2" rx="27" ry="31" fill="url(#skinG)"/>
             <path d="M-26 4 Q-25 42 0 46 Q25 42 26 4 Q15 22 0 22 Q-15 22 -26 4Z" fill="url(#beardG)"/>
             <path d="M-31 -10 Q-30 -42 0 -42 Q30 -42 31 -10 Q0 -24 -31 -10Z" fill="url(#clothG)" stroke="#A8906C" stroke-width="2" stroke-linejoin="round"/>
@@ -453,12 +487,25 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
         </g>
       </g>
       <g id="shepArms" style="display:none">
-        <path d="M-40 -186 Q-70 -128 -18 -124 L20 -128" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M-40 -186 Q-70 -128 -18 -124 L20 -128" fill="none" stroke="#E2CDAA" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M40 -186 Q66 -150 34 -142" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round"/>
-        <path d="M40 -186 Q66 -150 34 -142" fill="none" stroke="#D4BB94" stroke-width="20" stroke-linecap="round"/>
-        <circle cx="26" cy="-128" r="10" fill="url(#skinG)"/>
-        <circle cx="30" cy="-142" r="10" fill="url(#skinG)"/>
+        <!-- the arm under the lamb's tummy: outline, sleeve, shaded underside, lit top edge -->
+        <path d="M-42 -190 C-54 -172 -58 -148 -52 -131 C-46 -118 -8 -117 24 -121" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round"/>
+        <path d="M-42 -190 C-54 -172 -58 -148 -52 -131 C-46 -118 -8 -117 24 -121" fill="none" stroke="#E2CDAA" stroke-width="20" stroke-linecap="round"/>
+        <path d="M-42 -190 C-54 -172 -58 -148 -52 -131 C-46 -118 -8 -117 24 -121" fill="none" stroke="#9C7C5C" stroke-width="7" stroke-linecap="round" opacity="0.45" transform="translate(-2 5)"/>
+        <path d="M-42 -190 C-54 -172 -58 -148 -52 -131 C-46 -118 -8 -117 24 -121" fill="none" stroke="#FFF4DC" stroke-width="4" stroke-linecap="round" opacity="0.6" transform="translate(1 -5)"/>
+        <path d="M14 -129 Q20 -120 14 -111" fill="none" stroke="#B89A72" stroke-width="3" stroke-linecap="round"/>
+        <!-- cupped hand at the far side -->
+        <g transform="translate(34 -124) rotate(-18)">
+          <ellipse cx="0" cy="0" rx="12" ry="9.5" fill="url(#handG)" stroke="#9A6A48" stroke-width="1.4"/>
+          <ellipse cx="-3" cy="-9" rx="4.2" ry="6.5" fill="url(#handG)" stroke="#9A6A48" stroke-width="1.2" transform="rotate(-25 -3 -9)"/>
+          <path d="M4 -5 Q9 -2 9 4 M0 -6 Q5 -3 5 4" fill="none" stroke="#A9744F" stroke-width="1.2" stroke-linecap="round" opacity="0.8"/>
+        </g>
+        <!-- the other hand resting on the lamb's back; its sleeve is drawn behind the lamb -->
+        <g transform="translate(-6 -199) rotate(12)">
+          <path d="M-10 -6 Q-12 6 -7 12 Q0 16 7 12 Q12 6 10 -6 Q0 -10 -10 -6Z" fill="url(#handG)" stroke="#9A6A48" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M-5 3 L-5 11 M0 4 L0 13 M5 3 L5 11" fill="none" stroke="#A9744F" stroke-width="1.2" stroke-linecap="round" opacity="0.75"/>
+          <ellipse cx="3" cy="-3" rx="4" ry="2.5" fill="#FFE3C8" opacity="0.5"/>
+        </g>
+      </g>
       </g>
     </svg>
     <svg class="layer" id="lyFront" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -1892,8 +1939,12 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   far.appendChild(svgEl("path", { d: "M-1500 432 Q-600 384 -100 422 Q300 452 650 412 Q1000 382 2500 432 V900 H-1500Z", fill: "url(#farHillG)" }));
   [[-380, 430, 1], [-250, 424, 0.8], [-90, 428, 1.1], [40, 438, 0.7], [190, 446, 0.9], [660, 418, 0.8], [820, 406, 1.1], [960, 404, 0.9], [1110, 412, 1], [1300, 420, 0.8]].forEach(([x, y, s]) => {
     const t = svgEl("g", { transform: `translate(${x} ${y}) scale(${s})` });
-    t.appendChild(svgEl("rect", { x: -3, y: -6, width: 6, height: 16, fill: "#6B4E35" }));
-    [[-12, -14, 15, "#3F7A31"], [10, -16, 16, "#4F8E3E"], [0, -28, 18, "#5FA049"], [6, -22, 12, "#75B95A"], [9, -32, 7, "#8CCB6C"]].forEach(([cx, cy, r, f]) => t.appendChild(svgEl("circle", { cx, cy, r, fill: f })));
+    // shadow on the grass away from the sun, a rounded trunk, and leafy puffs lit from the upper right
+    t.appendChild(svgEl("ellipse", { cx: -10, cy: 10, rx: 26, ry: 5, fill: "#2E5A22", opacity: 0.32 }));
+    t.appendChild(svgEl("rect", { x: -3.5, y: -6, width: 7, height: 17, rx: 2, fill: "url(#trunkG)" }));
+    t.appendChild(svgEl("ellipse", { cx: 0, cy: -4, rx: 16, ry: 5, fill: "#24481A", opacity: 0.35 }));
+    [[-12, -14, 15], [10, -16, 16], [0, -28, 18], [-4, -18, 13]].forEach(([cx, cy, r]) => t.appendChild(svgEl("circle", { cx, cy, r: r + 1.2, fill: "#2F5F26" })));
+    [[-12, -14, 15], [10, -16, 16], [0, -28, 18], [-4, -18, 13]].forEach(([cx, cy, r]) => t.appendChild(svgEl("circle", { cx, cy, r, fill: "url(#treeG)" })));
     far.appendChild(t);
   });
 
@@ -1903,7 +1954,8 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     const g = svgEl("g", { transform: `translate(${x} ${y}) scale(${s})` });
     if (stemH) g.appendChild(svgEl("path", { d: `M0 0 Q3 ${stemH * 0.5} 0 ${stemH}`, stroke: "#4E9A3A", "stroke-width": 2.5, fill: "none" }));
     const head = svgEl("g", {});
-    for (let k = 0; k < 11; k++) head.appendChild(svgEl("ellipse", { cx: 0, cy: -8.5, rx: 3.2, ry: 7.5, fill: "#FFFFFF", stroke: "#E4E6E0", "stroke-width": 0.6, transform: `rotate(${(k * 360) / 11})` }));
+    head.appendChild(svgEl("ellipse", { cx: -3, cy: 3, rx: 12, ry: 4, fill: "#24481A", opacity: 0.22 }));
+    for (let k = 0; k < 11; k++) head.appendChild(svgEl("ellipse", { cx: 0, cy: -8.5, rx: 3.2, ry: 7.5, fill: "url(#petalG)", stroke: "#DCDDD2", "stroke-width": 0.6, transform: `rotate(${(k * 360) / 11})` }));
     head.appendChild(svgEl("circle", { r: 4.6, fill: "#F3BE2C" }));
     head.appendChild(svgEl("circle", { cx: -1.3, cy: -1.3, r: 1.6, fill: "#FFE27A" }));
     g.appendChild(head); parent.appendChild(g); daisyHeads.push(head);
@@ -1963,7 +2015,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     earL: E("earL"), earR: E("earR"), eyesOpen: E("lambEyesOpen"), eyesHappy: E("lambEyesHappy"),
     browL: E("browL"), browR: E("browR"), mouth: E("lmouth"), tear: E("ltear"),
     cheekL: E("lcheekL"), cheekR: E("lcheekR"), baa: E("baa"), baaText: E("baaText"),
-    shep: E("shep"), shepInner: E("shepInner"), shepArms: E("shepArms"), armsDown: E("armsDown"),
+    shep: E("shep"), shepHoldAO: E("shepHoldAO"), shepInner: E("shepInner"), shepArms: E("shepArms"), armsDown: E("armsDown"),
     shepEyesOpen: E("shepEyesOpen"), shepEyesHappy: E("shepEyesHappy"),
     sun: E("sun"), gloom: E("gloom"), lambShadow: E("lambShadow"), meter: E("meterFill"),
     fleece: E("fleece"), fleeceShade: E("fleeceShade"), headAO: E("headAO"),
@@ -2108,11 +2160,15 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     } else if (L.state === "toShepherd") {
       L.lie = Math.max(0, L.lie - dt * 4); L.lieT = 0; L.pre = 0;
       L.z += (SHEP_Z - L.z) * Math.min(1, dt * 2.5);
-      const tx = S.x - 170;
+      // run to where the shepherd will stop (not where he is while still walking in),
+      // slow down on arrival, then wait facing him: no turning back and forth
+      const tx = v.x1 - 170 - 170;
       const dx = tx - L.x;
-      if (Math.abs(dx) > 8) { L.dir = Math.sign(dx); spd = 380; L.x += L.dir * Math.min(Math.abs(dx), spd * dt); }
-      else { L.dir = 1; spd = 0; }
-      if (S.phase === "stand" && !air && (Math.abs(dx) <= 8 || S.t > 2.2)) {
+      if (!L.arrived && Math.abs(dx) > 6) {
+        L.dir = Math.sign(dx); spd = clamp(Math.abs(dx) * 5, 90, 380);
+        L.x += L.dir * Math.min(Math.abs(dx), spd * dt);
+      } else { L.arrived = true; L.dir = 1; spd = 0; }
+      if (S.phase === "stand" && !air && (L.arrived || S.t > 2.2)) {
         L.state = "jumpUp"; L.jt = 0; L.jx0 = L.x; L.jz0 = L.z; L.y = 0; L.vy = 0; L.dir = 1; SP.squash.v += 2;
       }
     }
@@ -2200,6 +2256,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     const tr = `translate(${S.x.toFixed(1)} ${(GROUND + 6 + bob).toFixed(1)}) rotate(${rot.toFixed(2)})`;
     el.shep.setAttribute("transform", tr);
     el.shepArms.setAttribute("transform", tr);
+    el.shepHoldAO.style.display = el.shepArms.style.display;
     const happy = L.state === "held" ? 1 : 0;
     el.shepEyesOpen.setAttribute("opacity", String(1 - happy));
     el.shepEyesHappy.setAttribute("opacity", String(happy));
@@ -2257,7 +2314,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     const v = view();
     S.on = true; S.phase = "walk"; S.x = v.x1 + 120; S.t = 0;
     el.shep.style.display = ""; el.shepArms.style.display = "none"; el.armsDown.style.display = "";
-    L.state = "toShepherd";
+    L.state = "toShepherd"; L.arrived = false;
   }
   function finishEnding() {
     phase = "done";
@@ -2280,37 +2337,66 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   }
 
   // ================= Flowers in the meadow =================
-  const bloomG = svgEl("g", {});
-  $("#fxBack").appendChild(bloomG);
+  // two layers: flowers farther away than the lamb are drawn behind it, nearer ones in front
+  const bloomBack = svgEl("g", {}), bloomFront = svgEl("g", {});
+  $("#fxBack").appendChild(bloomBack);
+  $("#lamb").after(bloomFront);
   const blooms = [];
   const PETALS = ["#FFFFFF", "#FFC6D9", "#FFE27A", "#D9CCFF", "#FFC7A6"];
+  // each flower's footprint on screen: stem base to the top of its petals
+  const boxOf = (x, z, s) => { const y = groundAt(z); return { x0: x - 15 * s, x1: x + 15 * s, y0: y - 50 * s, y1: y + 3 }; };
+  const overlaps = (a, b) => a.x0 < b.x1 + 4 && b.x0 < a.x1 + 4 && a.y0 < b.y1 + 4 && b.y0 < a.y1 + 4;
+  function placeInLayer(layer, b) {
+    const before = Array.from(layer.children).find((c) => Number(c.dataset.z) < b.z);
+    layer.insertBefore(b.outer, before || null);
+    b.layer = layer;
+  }
   function bloomFlowers(n) {
     const v = view();
     for (let k = 0; k < n; k++) {
-      const z = 0.08 + Math.random() * 0.85;
-      const x = clamp(L.x + (Math.random() - 0.5) * 560, v.x0 + 50, v.x1 - 50);
-      const s = scaleAt(z) * (0.95 + Math.random() * 0.35);
+      // try spots until one doesn't touch another flower; otherwise take the roomiest one found
+      let best = null, bestScore = -1;
+      for (let tries = 0; tries < 30; tries++) {
+        const z = 0.06 + Math.random() * 0.68;
+        const x = clamp(L.x + (Math.random() - 0.5) * 640, v.x0 + 50, v.x1 - 50);
+        const s = scaleAt(z) * (0.95 + Math.random() * 0.3);
+        const box = boxOf(x, z, s);
+        let hits = 0;
+        for (const o of blooms) if (overlaps(box, o.box)) hits++;
+        const score = 100 - hits;
+        if (score > bestScore) { best = { x, z, s, box }; bestScore = score; }
+        if (!hits) break;
+      }
+      const { x, z, s, box } = best;
       const outer = svgEl("g", { transform: `translate(${x.toFixed(1)} ${groundAt(z).toFixed(1)})` });
       outer.dataset.z = String(z);
       const g = svgEl("g", { transform: "scale(0)" });
-      g.appendChild(svgEl("path", { d: "M0 0 Q4 -16 0 -32", stroke: "#4E9A3A", "stroke-width": 3.2, fill: "none", "stroke-linecap": "round" }));
+      // its shadow on the grass falls away from the sun
+      g.appendChild(svgEl("ellipse", { cx: -5, cy: 1, rx: 13, ry: 3.4, fill: "#1D4518", opacity: 0.32 }));
+      g.appendChild(svgEl("path", { d: "M0 2 Q4 -16 0 -32", stroke: "#4E9A3A", "stroke-width": 3.2, fill: "none", "stroke-linecap": "round" }));
       g.appendChild(svgEl("ellipse", { cx: 7, cy: -13, rx: 7, ry: 3.4, fill: "#5FAE4E", transform: "rotate(-28 7 -13)" }));
       const head = svgEl("g", { transform: "translate(0 -34)" });
       const col = PETALS[(Math.random() * PETALS.length) | 0];
       for (let p = 0; p < 8; p++) head.appendChild(svgEl("ellipse", { cx: 0, cy: -8.5, rx: 4.4, ry: 8.5, fill: col, stroke: "rgba(58,46,42,0.22)", "stroke-width": 0.8, transform: `rotate(${p * 45})` }));
+      head.appendChild(svgEl("ellipse", { cx: 0, cy: 0, rx: 11, ry: 11, fill: "#7A5A2A", opacity: 0.12 }));
       head.appendChild(svgEl("circle", { r: 5.2, fill: "#F3BE2C" }));
-      head.appendChild(svgEl("circle", { cx: -1.5, cy: -1.5, r: 1.8, fill: "#FFE27A" }));
-      g.appendChild(head); outer.appendChild(g);
-      // farther flowers sit behind nearer ones
-      const before = Array.from(bloomG.children).find((c) => Number(c.dataset.z) < z);
-      bloomG.insertBefore(outer, before || null);
-      blooms.push({ outer, g, s, age: -k * 0.15 });
+      head.appendChild(svgEl("circle", { cx: 1.5, cy: -1.5, r: 1.8, fill: "#FFE27A" }));
+      g.appendChild(head);
+      // a little tuft of grass hides where the stem meets the ground
+      [["M-9 2 Q-8 -6 -12 -12 Q-5 -6 -3 2Z", "#4F9A35"], ["M-3 2 Q0 -9 -2 -15 Q3 -8 3 2Z", "#62AF42"], ["M2 2 Q6 -7 9 -11 Q8 -4 8 2Z", "#3E8A2C"]].forEach(([d, f]) => g.appendChild(svgEl("path", { d, fill: f })));
+      outer.appendChild(g);
+      const b = { outer, g, s, z, box, age: -k * 0.15, layer: null };
+      placeInLayer(z < L.z ? bloomFront : bloomBack, b);
+      blooms.push(b);
       if (!reduceMotion) spawn("spark", x, groundAt(z) - 40 * s, { life: 0.8, vr: 90, s: 0.9 });
     }
     while (blooms.length > 54) blooms.shift().outer.remove();
   }
   function updateBlooms(dt) {
+    const lz = L.state === "held" || L.state === "jumpUp" ? -1 : L.z;
     for (const b of blooms) {
+      const want = b.z < lz ? bloomFront : bloomBack;
+      if (b.layer !== want) placeInLayer(want, b);
       if (b.age >= 0.6) continue;
       b.age += dt;
       const p = clamp(b.age / 0.6), q = p - 1, e = p <= 0 ? 0 : 1 + 2.70158 * q * q * q + 1.70158 * q * q; // overshoot a little, then settle
@@ -2450,7 +2536,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     get store() { return store; },
     get tl() { return current && current.tl; },
     get blooms() { return blooms.length; },
-    get state() { return { phase, songT, curWord, mood, level, lamb: L.state, shep: S.phase }; }
+    get state() { return { phase, songT, curWord, mood, level, lamb: L.state, lambX: L.x, lambDir: L.dir, shep: S.phase }; }
   };
 })();
 </script>
