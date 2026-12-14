@@ -318,18 +318,38 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     <svg class="layer" id="lySky" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <defs>
         <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#1A74D1"/>
-          <stop offset="0.55" stop-color="#55AEEE"/>
-          <stop offset="1" stop-color="#CFEBFF"/>
+          <stop offset="0" stop-color="#4A8DD0"/>
+          <stop offset="0.42" stop-color="#8CC0E8"/>
+          <stop offset="0.72" stop-color="#CFE3EE"/>
+          <stop offset="1" stop-color="#F6EBD3"/>
         </linearGradient>
-        <radialGradient id="sunG"><stop offset="0" stop-color="#FFF9DC" stop-opacity="0.95"/><stop offset="0.35" stop-color="#FFF2B8" stop-opacity="0.5"/><stop offset="1" stop-color="#FFF2B8" stop-opacity="0"/></radialGradient>
+        <radialGradient id="sunG"><stop offset="0" stop-color="#FFFBEA" stop-opacity="1"/><stop offset="0.12" stop-color="#FFF4CF" stop-opacity="0.85"/><stop offset="0.4" stop-color="#FCE6B0" stop-opacity="0.4"/><stop offset="1" stop-color="#FCE6B0" stop-opacity="0"/></radialGradient>
+        <radialGradient id="cloudLit" cx="0.62" cy="0.3" r="0.6"><stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/><stop offset="0.55" stop-color="#FBF8F2" stop-opacity="0.95"/><stop offset="0.85" stop-color="#E9EEF4" stop-opacity="0.6"/><stop offset="1" stop-color="#E2E9F1" stop-opacity="0"/></radialGradient>
+        <radialGradient id="cloudDim" cx="0.5" cy="0.4" r="0.55"><stop offset="0" stop-color="#C9D5E3" stop-opacity="0.95"/><stop offset="0.7" stop-color="#D6DFEA" stop-opacity="0.7"/><stop offset="1" stop-color="#DCE4EE" stop-opacity="0"/></radialGradient>
+        <radialGradient id="canopyLit" cx="0.65" cy="0.3" r="0.7"><stop offset="0" stop-color="#9CC46A"/><stop offset="0.6" stop-color="#6E9E48"/><stop offset="1" stop-color="#4E7C34"/></radialGradient>
+        <radialGradient id="canopyDark" cx="0.5" cy="0.5" r="0.6"><stop offset="0" stop-color="#3F6A2C"/><stop offset="1" stop-color="#2C4F20"/></radialGradient>
+        <linearGradient id="bladeG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2F6324"/><stop offset="0.55" stop-color="#5E9B3D"/><stop offset="1" stop-color="#A9CF6E"/></linearGradient>
+        <linearGradient id="bladeG2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3A6E28"/><stop offset="0.6" stop-color="#76AE48"/><stop offset="1" stop-color="#C6DE86"/></linearGradient>
+        <linearGradient id="bladeG3" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#28561E"/><stop offset="0.6" stop-color="#4C8732"/><stop offset="1" stop-color="#8DBE5A"/></linearGradient>
+        <radialGradient id="eyeG" cx="0.45" cy="0.4" r="0.65"><stop offset="0" stop-color="#5A4030"/><stop offset="0.6" stop-color="#2C1D15"/><stop offset="1" stop-color="#140C08"/></radialGradient>
+        <radialGradient id="lambBlush"><stop offset="0" stop-color="#EFA3A6" stop-opacity="0.45"/><stop offset="1" stop-color="#EFA3A6" stop-opacity="0"/></radialGradient>
+        <radialGradient id="noseG" cx="0.5" cy="0.35" r="0.7"><stop offset="0" stop-color="#E8B5B1"/><stop offset="1" stop-color="#C98C8A"/></radialGradient>
+        <radialGradient id="faceSkin" cx="0.62" cy="0.36" r="0.75"><stop offset="0" stop-color="#EDC7A6"/><stop offset="0.65" stop-color="#D4A07B"/><stop offset="1" stop-color="#B07A56"/></radialGradient>
+        <linearGradient id="hairG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E3D27"/><stop offset="1" stop-color="#3D2617"/></linearGradient>
+        <linearGradient id="hairLit" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4A2F1E"/><stop offset="1" stop-color="#7A5236"/></linearGradient>
+        <linearGradient id="tunicG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C3AD8A"/><stop offset="0.5" stop-color="#E8DCC4"/><stop offset="0.85" stop-color="#F6EEDD"/><stop offset="1" stop-color="#EDE2CC"/></linearGradient>
+        <linearGradient id="sashG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6A3F27"/><stop offset="0.6" stop-color="#94603D"/><stop offset="1" stop-color="#B07A52"/></linearGradient>
+        <linearGradient id="sleeveG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9B492"/><stop offset="1" stop-color="#F1E7D4"/></linearGradient>
+        <filter id="soft1" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/></filter>
+        <filter id="soft2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2"/></filter>
         <radialGradient id="cloudG" cx="0.58" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.65" stop-color="#F5F9FD"/><stop offset="1" stop-color="#D2E2F1"/></radialGradient>
-        <linearGradient id="mtnG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#94ACCB"/><stop offset="1" stop-color="#C4D6E6"/></linearGradient>
-        <linearGradient id="farHillG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9D584"/><stop offset="1" stop-color="#84BC60"/></linearGradient>
-        <linearGradient id="midHillG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8DC866"/><stop offset="1" stop-color="#5C9C41"/></linearGradient>
-        <linearGradient id="meadowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#79BB50"/><stop offset="1" stop-color="#3E842F"/></linearGradient>
-        <radialGradient id="woolG" cx="0.62" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.45" stop-color="#FDFAF4"/><stop offset="0.82" stop-color="#E3D6C4"/><stop offset="0.95" stop-color="#E9E5DE"/><stop offset="1" stop-color="#F4F6F8"/></radialGradient>
-        <radialGradient id="faceG" cx="0.6" cy="0.34" r="0.78"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#FBF7F1"/><stop offset="0.92" stop-color="#E2D5C3"/><stop offset="1" stop-color="#EEEDEA"/></radialGradient>
+        <linearGradient id="mtnG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9BA9C4"/><stop offset="0.6" stop-color="#B9C5D6"/><stop offset="1" stop-color="#D9DFE4"/></linearGradient>
+        <linearGradient id="farHillG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B4C994"/><stop offset="1" stop-color="#8FB070"/></linearGradient>
+        <linearGradient id="midHillG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A3C473"/><stop offset="0.5" stop-color="#7DA855"/><stop offset="1" stop-color="#5A8A3C"/></linearGradient>
+        <linearGradient id="meadowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#94BE62"/><stop offset="0.35" stop-color="#73A549"/><stop offset="1" stop-color="#3D7330"/></linearGradient>
+        <radialGradient id="woolG" cx="0.62" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFEFA"/><stop offset="0.45" stop-color="#F7F1E6"/><stop offset="0.82" stop-color="#DACDB9"/><stop offset="0.95" stop-color="#E2DBD0"/><stop offset="1" stop-color="#EEECE6"/></radialGradient>
+        <radialGradient id="curlG" cx="0.62" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#F3ECE0"/><stop offset="1" stop-color="#CFC1AC"/></radialGradient>
+        <radialGradient id="faceG" cx="0.6" cy="0.34" r="0.78"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.55" stop-color="#F6F0E7"/><stop offset="0.9" stop-color="#D9CBB7"/><stop offset="1" stop-color="#E4DDD2"/></radialGradient>
         <linearGradient id="legG" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.55" stop-color="#F6F1E9"/><stop offset="1" stop-color="#D9CDBC"/></linearGradient>
         <linearGradient id="legBackG" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#EDE5DA"/><stop offset="1" stop-color="#C9BDAC"/></linearGradient>
         <linearGradient id="legAO" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A6650" stop-opacity="0.55"/><stop offset="0.4" stop-color="#7A6650" stop-opacity="0"/></linearGradient>
@@ -339,7 +359,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
         <radialGradient id="contactG"><stop offset="0" stop-color="#173812" stop-opacity="0.55"/><stop offset="1" stop-color="#173812" stop-opacity="0"/></radialGradient>
         <linearGradient id="hazeG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF" stop-opacity="0"/><stop offset="0.75" stop-color="#EAF5FF" stop-opacity="0.38"/><stop offset="1" stop-color="#EAF5FF" stop-opacity="0"/></linearGradient>
         <clipPath id="fleeceClip"></clipPath>
-        <radialGradient id="earInG" cx="0.5" cy="0.5" r="0.6"><stop offset="0" stop-color="#F8A590"/><stop offset="1" stop-color="#E2725F"/></radialGradient>
+        <radialGradient id="earInG" cx="0.5" cy="0.5" r="0.6"><stop offset="0" stop-color="#F2B9AE"/><stop offset="1" stop-color="#D99187"/></radialGradient>
         <radialGradient id="irisG" cx="0.5" cy="0.62" r="0.62"><stop offset="0" stop-color="#66D6C3"/><stop offset="0.6" stop-color="#2C9A8D"/><stop offset="1" stop-color="#1A5A58"/></radialGradient>
         <radialGradient id="blushG"><stop offset="0" stop-color="#F48A9C" stop-opacity="0.7"/><stop offset="1" stop-color="#F48A9C" stop-opacity="0"/></radialGradient>
         <radialGradient id="shadowG"><stop offset="0" stop-color="#1D4518" stop-opacity="0.38"/><stop offset="1" stop-color="#1D4518" stop-opacity="0"/></radialGradient>
@@ -356,8 +376,8 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
         <radialGradient id="treeG" cx="0.66" cy="0.3" r="0.8"><stop offset="0" stop-color="#A8DC82"/><stop offset="0.45" stop-color="#6DAE52"/><stop offset="1" stop-color="#2F6A27"/></radialGradient>
         <linearGradient id="trunkG" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#8A6849"/><stop offset="1" stop-color="#4E3725"/></linearGradient>
         <radialGradient id="petalG" cx="0.5" cy="0.15" r="0.95"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.75" stop-color="#F6F4EC"/><stop offset="1" stop-color="#D9D6C8"/></radialGradient>
-        <clipPath id="robeClip"><path d="M-58 -4 L58 -4 L44 -192 Q0 -206 -44 -192 Z"/></clipPath>
-        <clipPath id="hoodClip"><path d="M-40 -4 Q-44 -46 0 -48 Q44 -46 40 -4 L46 42 L-46 42Z"/></clipPath>
+        <clipPath id="robeClip"><path d="M-40 -222 C-52 -214 -55 -196 -53 -180 L-60 -8 Q-30 -2 0 -5 Q30 -2 60 -8 L53 -180 C55 -196 52 -214 40 -222 Q20 -228 0 -226 Q-20 -228 -40 -222Z"/></clipPath>
+        <clipPath id="faceClip"><path d="M0 -22 C12 -22 18 -12 18 0 C18 12 12 22 0 24 C-12 22 -18 12 -18 0 C-18 -12 -12 -22 0 -22Z"/></clipPath>
         <filter id="soft3" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
         <filter id="soft8" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
       </defs>
@@ -375,11 +395,14 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       <path d="M-1500 482 Q-300 444 300 472 Q700 496 1100 462 Q1600 438 2500 482 V900 H-1500Z" fill="url(#midHillG)"/>
       <path d="M-1500 470 Q-300 432 300 460 Q700 484 1100 450 Q1600 426 2500 470 L2500 520 Q1600 478 1100 502 Q700 536 300 512 Q-300 484 -1500 520Z" fill="#2E5A22" opacity="0.12" filter="url(#soft8)"/>
       <path d="M-1500 482 Q-300 444 300 472 Q700 496 1100 462 Q1600 438 2500 482" fill="none" stroke="#E4F6B8" stroke-width="3" opacity="0.65" filter="url(#soft3)"/>
+      <g id="hillTrees"></g>
+      <g id="hillTexture"></g>
     </svg>
     <svg class="layer" id="lyMid" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <path d="M-1500 526 Q-200 502 400 521 Q800 536 1200 516 Q1700 502 2500 526" fill="none" stroke="#24481A" stroke-width="18" opacity="0.3" filter="url(#soft8)"/>
       <path d="M-1500 526 Q-200 502 400 521 Q800 536 1200 516 Q1700 502 2500 526 V900 H-1500Z" fill="url(#meadowG)"/>
       <path d="M-1500 526 Q-200 502 400 521 Q800 536 1200 516 Q1700 502 2500 526" fill="none" stroke="#E4F6B8" stroke-width="3" opacity="0.6" filter="url(#soft3)"/>
+      <g id="meadowTexture"></g>
       <g id="daisiesBack"></g>
       <rect id="gloom" x="-1500" y="-600" width="4000" height="1300" fill="#5D6A79" opacity="0"/>
     </svg>
@@ -388,53 +411,75 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       <!-- shepherd -->
       <g id="shep" style="display:none">
         <g id="shepInner">
-          <path d="M54 2 L54 -284 C54 -330 6 -334 2 -294" fill="none" stroke="url(#staffG)" stroke-width="10" stroke-linecap="round"/>
-          <path d="M56.5 -6 L56.5 -284 C56.5 -322 16 -328 6 -300" fill="none" stroke="#D9B98E" stroke-width="2.2" stroke-linecap="round" opacity="0.7"/>
-          <ellipse cx="-14" cy="2" rx="78" ry="11" fill="url(#shadowG)"/><ellipse cx="0" cy="1" rx="44" ry="5" fill="url(#contactG)"/>
-          <ellipse cx="-22" cy="0" rx="17" ry="6" fill="#7A5A42"/>
-          <ellipse cx="22" cy="0" rx="17" ry="6" fill="#7A5A42"/>
-          <path d="M-58 -4 L58 -4 L44 -192 Q0 -206 -44 -192 Z" fill="url(#robeG)" stroke="#8C6E52" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M-20 -150 Q-24 -80 -30 -6 M16 -110 Q22 -60 26 -6" fill="none" stroke="#B89A72" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
-          <path d="M-46 -190 Q-14 -204 14 -198 L-14 -60 L-54 -14 Z" fill="url(#mantleG)" stroke="#5E432E" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M-50 -122 L50 -122 L49 -106 L-51 -106Z" fill="#B65B43" stroke="#7E3A28" stroke-width="2" stroke-linejoin="round"/>
+          <!-- staff, lit along its right edge -->
+          <path d="M54 2 L54 -290 C54 -336 6 -340 2 -300" fill="none" stroke="url(#staffG)" stroke-width="7.5" stroke-linecap="round"/>
+          <path d="M55.8 -6 L55.8 -290 C55.8 -328 14 -334 5 -306" fill="none" stroke="#D9BE96" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+          <ellipse cx="-14" cy="2" rx="80" ry="11" fill="url(#shadowG)"/><ellipse cx="0" cy="1" rx="46" ry="5" fill="url(#contactG)"/>
+          <!-- sandalled feet -->
+          <path d="M-32 -2 Q-30 -10 -18 -10 Q-6 -10 -6 -2 Z" fill="url(#handG)"/><path d="M-33 -1 L-5 -1" stroke="#5E4030" stroke-width="3" stroke-linecap="round"/>
+          <path d="M6 -2 Q6 -10 18 -10 Q30 -10 32 -2 Z" fill="url(#handG)"/><path d="M5 -1 L33 -1" stroke="#5E4030" stroke-width="3" stroke-linecap="round"/>
+          <!-- the long robe, with soft folds -->
+          <path d="M-40 -222 C-52 -214 -55 -196 -53 -180 L-60 -8 Q-30 -2 0 -5 Q30 -2 60 -8 L53 -180 C55 -196 52 -214 40 -222 Q20 -228 0 -226 Q-20 -228 -40 -222Z" fill="url(#tunicG)" stroke="#9C8462" stroke-width="1.6" stroke-linejoin="round"/>
           <g clip-path="url(#robeClip)">
-            <rect x="-60" y="-210" width="120" height="212" fill="url(#shepSide)"/>
-            <rect x="-60" y="-210" width="120" height="212" fill="url(#shepLow)"/>
-            <rect x="-60" y="-106" width="120" height="16" fill="url(#beltShade)"/>
-            <path d="M40 -186 L52 -10" stroke="#FFF6E0" stroke-width="5" opacity="0.4" filter="url(#soft3)"/>
+            <path d="M-26 -112 Q-30 -60 -36 -4 M-6 -112 Q-6 -60 -8 -4 M18 -112 Q22 -60 28 -4 M38 -108 Q44 -60 50 -4" fill="none" stroke="#A88E6A" stroke-width="5" opacity="0.45" filter="url(#soft2)"/>
+            <path d="M-16 -112 Q-18 -60 -22 -4 M6 -112 Q8 -60 10 -4 M28 -110 Q33 -60 40 -4" fill="none" stroke="#FFF9EC" stroke-width="3.5" opacity="0.5" filter="url(#soft2)"/>
+            <path d="M-30 -214 Q-26 -170 -24 -126 M-8 -218 Q-6 -170 -6 -126 M22 -216 Q20 -170 18 -126" fill="none" stroke="#A88E6A" stroke-width="4" opacity="0.35" filter="url(#soft2)"/>
+            <rect x="-62" y="-230" width="124" height="232" fill="url(#shepSide)"/>
+            <rect x="-62" y="-230" width="124" height="232" fill="url(#shepLow)"/>
+            <!-- brown mantle over his left shoulder, falling down his side -->
+            <path d="M14 -228 Q44 -230 54 -206 L62 -6 L34 -6 Q30 -70 26 -120 Q20 -176 14 -228Z" fill="url(#sashG)"/>
+            <path d="M30 -220 Q40 -160 46 -8" fill="none" stroke="#5A3420" stroke-width="3" opacity="0.4" filter="url(#soft1)"/>
+            <path d="M50 -200 Q56 -110 58 -8" fill="none" stroke="#D09A6E" stroke-width="2.5" opacity="0.55" filter="url(#soft1)"/>
           </g>
-          <rect x="-12" y="-214" width="24" height="22" fill="#C98F68"/>
-          <ellipse cx="0" cy="-200" rx="30" ry="9" fill="url(#aoG)"/>
+          <!-- rope belt -->
+          <path d="M-54 -124 Q0 -116 54 -124" fill="none" stroke="#6E4E34" stroke-width="6" stroke-linecap="round"/>
+          <path d="M-54 -125 Q0 -117 54 -125" fill="none" stroke="#A47A55" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 3"/>
+          <path d="M-14 -120 Q-18 -100 -14 -84 M-10 -120 Q-8 -102 -12 -88" fill="none" stroke="#6E4E34" stroke-width="3" stroke-linecap="round"/>
+          <!-- neck and its shadow under the beard -->
+          <path d="M-9 -240 L-9 -224 Q0 -219 9 -224 L9 -240Z" fill="#B98261"/>
+          <ellipse cx="0" cy="-224" rx="16" ry="5" fill="url(#aoG)"/>
+          <!-- arms while holding the lamb: the upper arms are behind it -->
           <g id="shepHoldAO" style="display:none">
-            <ellipse cx="6" cy="-112" rx="62" ry="13" fill="url(#aoG)"/>
-            <path d="M40 -188 Q22 -214 -4 -208" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round"/>
-            <path d="M40 -188 Q22 -214 -4 -208" fill="none" stroke="#D4BB94" stroke-width="20" stroke-linecap="round"/>
-            <path d="M40 -192 Q24 -216 0 -212" fill="none" stroke="#FFF4DC" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+            <ellipse cx="14" cy="-150" rx="70" ry="16" fill="url(#aoG)"/>
+            <path d="M-46 -214 C-56 -196 -62 -176 -60 -152" fill="none" stroke="#8F7656" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="M-46 -214 C-56 -196 -62 -176 -60 -152" fill="none" stroke="#E6D9C0" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/><path d="M-46 -214 C-56 -196 -62 -176 -60 -152" fill="none" stroke="#A58C68" stroke-width="10" stroke-linecap="round" opacity="0.55" transform="translate(-3 4)" filter="url(#soft2)"/><path d="M-46 -214 C-56 -196 -62 -176 -60 -152" fill="none" stroke="#FFF8EA" stroke-width="5" stroke-linecap="round" opacity="0.7" transform="translate(2 -4)" filter="url(#soft1)"/><path d="M46 -214 C58 -198 66 -176 66 -148" fill="none" stroke="#8F7656" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 -214 C58 -198 66 -176 66 -148" fill="none" stroke="#E6D9C0" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 -214 C58 -198 66 -176 66 -148" fill="none" stroke="#A58C68" stroke-width="10" stroke-linecap="round" opacity="0.55" transform="translate(-3 4)" filter="url(#soft2)"/><path d="M46 -214 C58 -198 66 -176 66 -148" fill="none" stroke="#FFF8EA" stroke-width="5" stroke-linecap="round" opacity="0.7" transform="translate(2 -4)" filter="url(#soft1)"/>
           </g>
           <g id="armsDown">
-            <path d="M-40 -186 Q-62 -150 -58 -112" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round"/>
-            <path d="M-40 -186 Q-62 -150 -58 -112" fill="none" stroke="#E2CDAA" stroke-width="20" stroke-linecap="round"/>
-            <path d="M-45 -184 Q-66 -150 -63 -114" fill="none" stroke="#9C7C5C" stroke-width="7" stroke-linecap="round" opacity="0.45"/>
-            <path d="M-36 -184 Q-56 -152 -53 -116" fill="none" stroke="#FFF4DC" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
-            <circle cx="-58" cy="-104" r="10" fill="url(#handG)"/>
-            <path d="M40 -186 Q62 -176 54 -160" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round"/>
-            <path d="M40 -186 Q62 -176 54 -160" fill="none" stroke="#D4BB94" stroke-width="20" stroke-linecap="round"/>
-            <path d="M41 -182 Q58 -174 52 -162" fill="none" stroke="#FFF4DC" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
-            <circle cx="54" cy="-158" r="10" fill="url(#handG)"/>
+            <path d="M-46 -214 C-56 -190 -60 -160 -58 -124" fill="none" stroke="#8F7656" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="M-46 -214 C-56 -190 -60 -160 -58 -124" fill="none" stroke="#E6D9C0" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/><path d="M-46 -214 C-56 -190 -60 -160 -58 -124" fill="none" stroke="#A58C68" stroke-width="10" stroke-linecap="round" opacity="0.55" transform="translate(-3 4)" filter="url(#soft2)"/><path d="M-46 -214 C-56 -190 -60 -160 -58 -124" fill="none" stroke="#FFF8EA" stroke-width="5" stroke-linecap="round" opacity="0.7" transform="translate(2 -4)" filter="url(#soft1)"/>
+            <g transform="translate(-57 -106) rotate(180) scale(0.85)"><path d="M-8 -9 Q-9.5 -19 -6 -23 Q0 -26 6 -23 Q9.5 -19 8 -9Z" fill="url(#handG)" stroke="#A9775A" stroke-width="0.8" stroke-linejoin="round"/><path d="M-8 -10 Q-10 0 -7 7 Q0 11 7 7 Q10 0 8 -10Z" fill="url(#handG)" stroke="#A9775A" stroke-width="0.8" stroke-linejoin="round"/><path d="M-7.5 -2 Q-14 -5 -14 -12 Q-12.5 -15 -10 -12 L-7 -7" fill="url(#handG)" stroke="#A9775A" stroke-width="0.8" stroke-linejoin="round"/><path d="M-3.8 -11 L-4.2 -21.5 M0 -11 L0 -24 M3.8 -11 L4.2 -21.5" fill="none" stroke="#B07E60" stroke-width="0.7" opacity="0.7"/><path d="M-5 -10 Q0 -12 5 -10" fill="none" stroke="#FFE3CC" stroke-width="1.4" opacity="0.5" stroke-linecap="round"/></g><path d="M46 -214 C60 -200 64 -182 56 -166" fill="none" stroke="#8F7656" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 -214 C60 -200 64 -182 56 -166" fill="none" stroke="#E6D9C0" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 -214 C60 -200 64 -182 56 -166" fill="none" stroke="#A58C68" stroke-width="10" stroke-linecap="round" opacity="0.55" transform="translate(-3 4)" filter="url(#soft2)"/><path d="M46 -214 C60 -200 64 -182 56 -166" fill="none" stroke="#FFF8EA" stroke-width="5" stroke-linecap="round" opacity="0.7" transform="translate(2 -4)" filter="url(#soft1)"/><g transform="translate(51 -158) rotate(95) scale(0.85)"><path d="M-8 -9 Q-9.5 -19 -6 -23 Q0 -26 6 -23 Q9.5 -19 8 -9Z" fill="url(#handG)" stroke="#A9775A" stroke-width="0.8" stroke-linejoin="round"/><path d="M-8 -10 Q-10 0 -7 7 Q0 11 7 7 Q10 0 8 -10Z" fill="url(#handG)" stroke="#A9775A" stroke-width="0.8" stroke-linejoin="round"/><path d="M-7.5 -2 Q-14 -5 -14 -12 Q-12.5 -15 -10 -12 L-7 -7" fill="url(#handG)" stroke="#A9775A" stroke-width="0.8" stroke-linejoin="round"/><path d="M-3.8 -11 L-4.2 -21.5 M0 -11 L0 -24 M3.8 -11 L4.2 -21.5" fill="none" stroke="#B07E60" stroke-width="0.7" opacity="0.7"/><path d="M-5 -10 Q0 -12 5 -10" fill="none" stroke="#FFE3CC" stroke-width="1.4" opacity="0.5" stroke-linecap="round"/></g>
           </g>
-          <g id="shepHead" transform="translate(0 -242)">
-            <path d="M-40 -4 Q-44 -46 0 -48 Q44 -46 40 -4 L46 42 L-46 42Z" fill="url(#clothG)" stroke="#A8906C" stroke-width="2.5" stroke-linejoin="round"/>
-            <g clip-path="url(#hoodClip)"><rect x="-48" y="-50" width="96" height="94" fill="url(#shepSide)"/></g>
-            <ellipse cx="0" cy="2" rx="27" ry="31" fill="url(#skinG)"/>
-            <path d="M-26 4 Q-25 42 0 46 Q25 42 26 4 Q15 22 0 22 Q-15 22 -26 4Z" fill="url(#beardG)"/>
-            <path d="M-31 -10 Q-30 -42 0 -42 Q30 -42 31 -10 Q0 -24 -31 -10Z" fill="url(#clothG)" stroke="#A8906C" stroke-width="2" stroke-linejoin="round"/>
-            <path d="M-30 -16 Q0 -34 30 -16" fill="none" stroke="#9C7656" stroke-width="6" stroke-linecap="round"/>
-            <g id="shepEyesOpen"><circle cx="-10" cy="0" r="3.8" fill="#3B2A20"/><circle cx="10" cy="0" r="3.8" fill="#3B2A20"/><circle cx="-8.8" cy="-1.3" r="1.3" fill="#fff"/><circle cx="11.2" cy="-1.3" r="1.3" fill="#fff"/></g>
-            <g id="shepEyesHappy" fill="none" stroke="#3B2A20" stroke-width="2.8" stroke-linecap="round" opacity="0"><path d="M-15 1 Q-10 -5 -5 1"/><path d="M5 1 Q10 -5 15 1"/></g>
-            <path d="M-16 -8 Q-10 -11 -5 -8 M5 -8 Q10 -11 16 -8" fill="none" stroke="#6B4A35" stroke-width="2.4" stroke-linecap="round"/>
-            <ellipse cx="-17" cy="9" rx="6" ry="4" fill="url(#blushG)"/>
-            <ellipse cx="17" cy="9" rx="6" ry="4" fill="url(#blushG)"/>
-            <path d="M-8 13 Q0 19 8 13" fill="none" stroke="#3B2A20" stroke-width="2.6" stroke-linecap="round"/>
+          <g id="shepHead" transform="translate(0 -262)">
+            <g transform="scale(0.95)">
+              <!-- long hair behind the face, down to the shoulders -->
+              <path d="M-21 -16 Q-26 -36 0 -38 Q26 -36 22 -14 Q28 10 26 32 Q22 42 12 40 L12 10 L-12 10 L-14 40 Q-24 42 -27 32 Q-28 8 -21 -16Z" fill="url(#hairG)"/>
+              <path d="M18 -10 Q24 12 21 34" fill="none" stroke="#86593A" stroke-width="2" opacity="0.6" filter="url(#soft1)"/>
+              <path d="M0 -22 C12 -22 18 -12 18 0 C18 12 12 22 0 24 C-12 22 -18 12 -18 0 C-18 -12 -12 -22 0 -22Z" fill="url(#faceSkin)"/>
+              <g clip-path="url(#faceClip)"><rect x="-20" y="-24" width="40" height="50" fill="url(#shepSide)"/></g>
+              <!-- nose and the shadow beside it -->
+              <path d="M1 -6 Q3 3 4 7 Q1 9 -2 8" fill="none" stroke="#A06E50" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>
+              <path d="M-1 -6 Q-2 2 -4 6" fill="none" stroke="#B07A58" stroke-width="2.5" opacity="0.35" filter="url(#soft1)"/>
+              <ellipse cx="-9" cy="7" rx="4.5" ry="2.6" fill="#D88A74" opacity="0.18"/><ellipse cx="9" cy="7" rx="4.5" ry="2.6" fill="#D88A74" opacity="0.18"/>
+              <g id="shepEyesOpen">
+                <ellipse cx="-7" cy="-3" rx="3.4" ry="1.9" fill="#F3ECE3"/><ellipse cx="7" cy="-3" rx="3.4" ry="1.9" fill="#F3ECE3"/>
+                <circle cx="-6.6" cy="-2.9" r="1.7" fill="#4A2F20"/><circle cx="7.4" cy="-2.9" r="1.7" fill="#4A2F20"/>
+                <circle cx="-6" cy="-3.5" r="0.55" fill="#fff"/><circle cx="8" cy="-3.5" r="0.55" fill="#fff"/>
+                <path d="M-10.5 -3.4 Q-7 -6 -3.5 -3.6 M3.5 -3.6 Q7 -6 10.5 -3.4" fill="none" stroke="#4A2F20" stroke-width="1.1" stroke-linecap="round"/>
+              </g>
+              <!-- looking down at the lamb -->
+              <g id="shepEyesHappy" fill="none" stroke="#4A2F20" stroke-width="1.2" stroke-linecap="round" opacity="0">
+                <path d="M-10.5 -2.6 Q-7 -0.6 -3.5 -2.6"/><path d="M3.5 -2.6 Q7 -0.6 10.5 -2.6"/>
+                <path d="M-10 -1.6 l-1 1.2 M-7 -0.8 l0 1.3 M4 -1.6 l-0.6 1.2 M7 -0.8 l0 1.3" stroke-width="0.7" opacity="0.7"/>
+              </g>
+              <path d="M-11 -8 Q-7 -10 -3 -8.4 M3 -8.4 Q7 -10 11 -8" fill="none" stroke="#4A2F1E" stroke-width="1.6" stroke-linecap="round"/>
+              <!-- beard and moustache -->
+              <path d="M-17 4 Q-19 22 -8 31 Q0 35 8 31 Q19 22 17 4 Q15 13 9 14 Q4 11 0 12 Q-4 11 -9 14 Q-15 13 -17 4Z" fill="url(#hairG)"/>
+              <path d="M-9 13 Q0 9 9 13 Q5 14 0 13.5 Q-5 14 -9 13Z" fill="#4E3220"/>
+              <path d="M-3.5 16.5 Q0 18 3.5 16.5" fill="none" stroke="#9A5E4A" stroke-width="1.4" stroke-linecap="round"/>
+              <path d="M10 18 Q12 24 8 29" fill="none" stroke="#7A5236" stroke-width="1.6" opacity="0.7" filter="url(#soft1)"/>
+              <!-- hair parted in the middle, falling either side of the face -->
+              <path d="M0 -23 Q-15 -24 -19 -8 Q-21 6 -18 18 L-15 18 Q-17 2 -12 -12 Q-6 -20 0 -19Z" fill="url(#hairG)"/>
+              <path d="M0 -23 Q15 -24 19 -8 Q21 6 18 18 L15 18 Q17 2 12 -12 Q6 -20 0 -19Z" fill="url(#hairLit)"/>
+              <path d="M2 -21 Q12 -20 16 -8" fill="none" stroke="#9A6B47" stroke-width="1.4" opacity="0.7" stroke-linecap="round"/>
+            </g>
           </g>
         </g>
       </g>
@@ -442,70 +487,55 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       <g id="lambShadow"><ellipse cx="0" cy="0" rx="92" ry="15" fill="url(#shadowG)"/><ellipse id="lambContact" cx="8" cy="0" rx="62" ry="6" fill="url(#contactG)"/></g>
       <g id="lamb">
         <g id="lambInner">
-          <g id="legBL" transform="translate(-42 -52)"><rect x="-8" y="0" width="16" height="54" rx="8" fill="url(#legBackG)"/><rect x="-8" y="0" width="16" height="54" rx="8" fill="url(#legAO)"/><rect x="-8" y="45" width="16" height="9" rx="4.5" fill="#B9A796"/></g>
-          <g id="legFR" transform="translate(34 -52)"><rect x="-8" y="0" width="16" height="54" rx="8" fill="url(#legBackG)"/><rect x="-8" y="0" width="16" height="54" rx="8" fill="url(#legAO)"/><rect x="-8" y="45" width="16" height="9" rx="4.5" fill="#B9A796"/></g>
-          <g id="legBR" transform="translate(-24 -50)"><rect x="-8.5" y="0" width="17" height="52" rx="8.5" fill="url(#legG)"/><rect x="-8.5" y="0" width="17" height="52" rx="8.5" fill="url(#legAO)"/><rect x="-8.5" y="43" width="17" height="9" rx="4.5" fill="#C8B6A5"/></g>
-          <g id="legFL" transform="translate(50 -50)"><rect x="-8.5" y="0" width="17" height="52" rx="8.5" fill="url(#legG)"/><rect x="-8.5" y="0" width="17" height="52" rx="8.5" fill="url(#legAO)"/><rect x="-8.5" y="43" width="17" height="9" rx="4.5" fill="#C8B6A5"/></g>
+          <g id="legBL" transform="translate(-42 -52)"><path d="M-6.5 0 L6.5 0 L5.5 26 Q7 30 5 34 L4.5 46 L-4.5 46 L-5 34 Q-7 30 -5.5 26Z" fill="url(#legBackG)"/><path d="M-6.5 0 L6.5 0 L5.5 26 Q7 30 5 34 L4.5 46 L-4.5 46 L-5 34 Q-7 30 -5.5 26Z" fill="url(#legAO)"/><path d="M-5 44 L5 44 L5.5 53 Q0 55 -5.5 53Z" fill="#5C4E46"/></g>
+          <g id="legFR" transform="translate(34 -52)"><path d="M-6.5 0 L6.5 0 L5.5 26 Q7 30 5 34 L4.5 46 L-4.5 46 L-5 34 Q-7 30 -5.5 26Z" fill="url(#legBackG)"/><path d="M-6.5 0 L6.5 0 L5.5 26 Q7 30 5 34 L4.5 46 L-4.5 46 L-5 34 Q-7 30 -5.5 26Z" fill="url(#legAO)"/><path d="M-5 44 L5 44 L5.5 53 Q0 55 -5.5 53Z" fill="#5C4E46"/></g>
+          <g id="legBR" transform="translate(-24 -50)"><path d="M-6.5 0 L6.5 0 L5.5 26 Q7 30 5 34 L4.5 46 L-4.5 46 L-5 34 Q-7 30 -5.5 26Z" fill="url(#legG)"/><path d="M-6.5 0 L6.5 0 L5.5 26 Q7 30 5 34 L4.5 46 L-4.5 46 L-5 34 Q-7 30 -5.5 26Z" fill="url(#legAO)"/><path d="M-5 44 L5 44 L5.5 53 Q0 55 -5.5 53Z" fill="#6B5C52"/></g>
+          <g id="legFL" transform="translate(50 -50)"><path d="M-6.5 0 L6.5 0 L5.5 26 Q7 30 5 34 L4.5 46 L-4.5 46 L-5 34 Q-7 30 -5.5 26Z" fill="url(#legG)"/><path d="M-6.5 0 L6.5 0 L5.5 26 Q7 30 5 34 L4.5 46 L-4.5 46 L-5 34 Q-7 30 -5.5 26Z" fill="url(#legAO)"/><path d="M-5 44 L5 44 L5.5 53 Q0 55 -5.5 53Z" fill="#6B5C52"/></g>
           <g id="tail" transform="translate(-84 -98)"></g>
           <g id="fleece"></g>
+          <g id="woolCurls"></g>
           <g id="fleeceShade" clip-path="url(#fleeceClip)">
             <rect x="-96" y="-150" width="200" height="136" fill="url(#bodyShade)"/>
             <rect id="bodySideR" x="-96" y="-150" width="200" height="136" fill="url(#bodySide)"/>
           </g>
           <ellipse id="headAO" cx="60" cy="-98" rx="40" ry="26" fill="url(#aoG)"/>
           <g id="lambHead" transform="translate(80 -132) scale(1.3)">
-            <g transform="translate(-29 -7)"><g id="earL"><ellipse cx="-20" cy="0" rx="26" ry="13" fill="#F8F3EB"/><ellipse cx="-22" cy="1" rx="18" ry="8" fill="url(#earInG)"/></g></g>
-            <g transform="translate(29 -7)"><g id="earR"><ellipse cx="20" cy="0" rx="26" ry="13" fill="#F8F3EB"/><ellipse cx="22" cy="1" rx="18" ry="8" fill="url(#earInG)"/></g></g>
-            <ellipse cx="0" cy="1" rx="34" ry="31" fill="url(#faceG)"/>
-            <ellipse cx="0" cy="16" rx="19" ry="12" fill="#FFFFFF" opacity="0.7"/>
+            <g transform="translate(-27 -6)"><g id="earL"><path d="M2 -6 Q-20 -12 -36 -2 Q-24 10 2 6Z" fill="#F4EEE4"/><path d="M-2 -3 Q-18 -7 -30 -1 Q-19 6 -2 3Z" fill="url(#earInG)"/><path d="M2 6 Q-20 10 -36 -2" fill="none" stroke="#CDBFAA" stroke-width="1.5" opacity="0.7"/></g></g>
+            <g transform="translate(27 -6)"><g id="earR"><path d="M-2 -6 Q20 -12 36 -2 Q24 10 -2 6Z" fill="#FAF6EF"/><path d="M2 -3 Q18 -7 30 -1 Q19 6 2 3Z" fill="url(#earInG)"/><path d="M-2 6 Q20 10 36 -2" fill="none" stroke="#D9CCB8" stroke-width="1.5" opacity="0.6"/></g></g>
+            <path d="M0 -30 C20 -30 31 -17 30 -2 C29 12 21 26 11 33 C6 36 -6 36 -11 33 C-21 26 -29 12 -30 -2 C-31 -17 -20 -30 0 -30Z" fill="url(#faceG)"/>
+            <path d="M-29 -4 C-28 12 -20 26 -10 33 C-16 22 -20 10 -20 -4Z" fill="#B9A890" opacity="0.28" filter="url(#soft2)"/>
+            <ellipse cx="2" cy="20" rx="14" ry="11" fill="#FFFDF8" opacity="0.65"/>
             <g id="tuft"></g>
             <g id="lambEyesOpen">
-              <ellipse cx="-13" cy="1" rx="8.5" ry="10" fill="url(#irisG)"/>
-              <ellipse cx="-13" cy="2" rx="4.6" ry="5.6" fill="#0F1D1D"/>
-              <circle cx="-10" cy="-2.5" r="2.8" fill="#fff"/><circle cx="-15.5" cy="5.5" r="1.3" fill="#fff" opacity="0.85"/>
-              <path d="M-22.5 -3 Q-13 -12.5 -4 -4" fill="none" stroke="#2C221E" stroke-width="2.6" stroke-linecap="round"/>
-              <path d="M-21.5 -5 l-5 -3.5 M-22.5 -2 l-6 -1" fill="none" stroke="#2C221E" stroke-width="2" stroke-linecap="round"/>
-              <ellipse cx="13" cy="1" rx="8.5" ry="10" fill="url(#irisG)"/>
-              <ellipse cx="13" cy="2" rx="4.6" ry="5.6" fill="#0F1D1D"/>
-              <circle cx="16" cy="-2.5" r="2.8" fill="#fff"/><circle cx="10.5" cy="5.5" r="1.3" fill="#fff" opacity="0.85"/>
-              <path d="M4 -4 Q13 -12.5 22.5 -3" fill="none" stroke="#2C221E" stroke-width="2.6" stroke-linecap="round"/>
-              <path d="M21.5 -5 l5 -3.5 M22.5 -2 l6 -1" fill="none" stroke="#2C221E" stroke-width="2" stroke-linecap="round"/>
+              <path d="M-21 -1 Q-14 -8 -7 -1 Q-14 6 -21 -1Z" fill="url(#eyeG)"/>
+              <path d="M7 -1 Q14 -8 21 -1 Q14 6 7 -1Z" fill="url(#eyeG)"/>
+              <circle cx="-12" cy="-2.6" r="1.6" fill="#fff" opacity="0.9"/><circle cx="16" cy="-2.6" r="1.6" fill="#fff" opacity="0.9"/>
+              <circle cx="-15.5" cy="1.4" r="0.7" fill="#fff" opacity="0.6"/><circle cx="12.5" cy="1.4" r="0.7" fill="#fff" opacity="0.6"/>
+              <path d="M-22 -1.5 Q-14 -9.5 -6 -1.8 M6 -1.8 Q14 -9.5 22 -1.5" fill="none" stroke="#6A5A4C" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M-21 -3 l-3.5 -2.5 M-19 -5 l-2.5 -3 M21 -3 l3.5 -2.5 M19 -5 l2.5 -3" fill="none" stroke="#6A5A4C" stroke-width="1.1" stroke-linecap="round"/>
             </g>
-            <g id="lambEyesHappy" fill="none" stroke="#2C221E" stroke-width="2.8" stroke-linecap="round" opacity="0">
-              <path d="M-21 3 Q-13 -6 -5 3"/><path d="M-21 3 l-5 -2"/>
-              <path d="M5 3 Q13 -6 21 3"/><path d="M21 3 l5 -2"/>
+            <g id="lambEyesHappy" fill="none" stroke="#5A4A3E" stroke-width="2" stroke-linecap="round" opacity="0">
+              <path d="M-21 0 Q-14 -6 -7 0"/><path d="M-21 0 l-3.5 -1.5"/>
+              <path d="M7 0 Q14 -6 21 0"/><path d="M21 0 l3.5 -1.5"/>
             </g>
-            <path id="browL" d="" fill="none" stroke="#D7C6B3" stroke-width="2.6" stroke-linecap="round"/>
-            <path id="browR" d="" fill="none" stroke="#D7C6B3" stroke-width="2.6" stroke-linecap="round"/>
-            <ellipse id="lcheekL" cx="-22" cy="13" rx="9" ry="6" fill="url(#blushG)"/>
-            <ellipse id="lcheekR" cx="22" cy="13" rx="9" ry="6" fill="url(#blushG)"/>
-            <path d="M-5.5 8 Q0 5.5 5.5 8 Q6 11 0 14 Q-6 11 -5.5 8Z" fill="#EC979E"/>
-            <ellipse cx="-1.5" cy="8.3" rx="2.2" ry="1.1" fill="#FFD5D8"/>
-            <g transform="translate(0 19)"><path id="lmouth" d="" fill="#7A3A3E" stroke="#5A282B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></g>
+            <path id="browL" d="" fill="none" stroke="#D2C2AE" stroke-width="2" stroke-linecap="round"/>
+            <path id="browR" d="" fill="none" stroke="#D2C2AE" stroke-width="2" stroke-linecap="round"/>
+            <ellipse id="lcheekL" cx="-19" cy="11" rx="8" ry="5" fill="url(#lambBlush)"/>
+            <ellipse id="lcheekR" cx="21" cy="11" rx="8" ry="5" fill="url(#lambBlush)"/>
+            <path d="M-6.5 13 Q0 10 6.5 13 Q6.5 17 0 19.5 Q-6.5 17 -6.5 13Z" fill="url(#noseG)"/>
+            <path d="M-4.6 15.4 Q-3 14.2 -1.8 15.6 M4.6 15.4 Q3 14.2 1.8 15.6 M0 19.5 L0 22" fill="none" stroke="#9E6A68" stroke-width="1.1" stroke-linecap="round"/>
+            <g transform="translate(0 23.5) scale(0.55)"><path id="lmouth" d="" fill="#8A4A4C" stroke="#6A3638" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g>
             <path id="ltear" d="M0 -7 C3 -2 6 1 6 4 A6 6 0 0 1 -6 4 C-6 1 -3 -2 0 -7Z" fill="#9FDBFF" stroke="#5B9CC4" stroke-width="1.2" opacity="0"/>
           </g>
         </g>
       </g>
       <g id="shepArms" style="display:none">
-        <!-- the arm under the lamb's tummy: outline, sleeve, shaded underside, lit top edge -->
-        <path d="M-42 -190 C-54 -172 -58 -148 -52 -131 C-46 -118 -8 -117 24 -121" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round"/>
-        <path d="M-42 -190 C-54 -172 -58 -148 -52 -131 C-46 -118 -8 -117 24 -121" fill="none" stroke="#E2CDAA" stroke-width="20" stroke-linecap="round"/>
-        <path d="M-42 -190 C-54 -172 -58 -148 -52 -131 C-46 -118 -8 -117 24 -121" fill="none" stroke="#9C7C5C" stroke-width="7" stroke-linecap="round" opacity="0.45" transform="translate(-2 5)"/>
-        <path d="M-42 -190 C-54 -172 -58 -148 -52 -131 C-46 -118 -8 -117 24 -121" fill="none" stroke="#FFF4DC" stroke-width="4" stroke-linecap="round" opacity="0.6" transform="translate(1 -5)"/>
-        <path d="M14 -129 Q20 -120 14 -111" fill="none" stroke="#B89A72" stroke-width="3" stroke-linecap="round"/>
-        <!-- cupped hand at the far side -->
-        <g transform="translate(34 -124) rotate(-18)">
-          <ellipse cx="0" cy="0" rx="12" ry="9.5" fill="url(#handG)" stroke="#9A6A48" stroke-width="1.4"/>
-          <ellipse cx="-3" cy="-9" rx="4.2" ry="6.5" fill="url(#handG)" stroke="#9A6A48" stroke-width="1.2" transform="rotate(-25 -3 -9)"/>
-          <path d="M4 -5 Q9 -2 9 4 M0 -6 Q5 -3 5 4" fill="none" stroke="#A9744F" stroke-width="1.2" stroke-linecap="round" opacity="0.8"/>
-        </g>
-        <!-- the other hand resting on the lamb's back; its sleeve is drawn behind the lamb -->
-        <g transform="translate(-6 -199) rotate(12)">
-          <path d="M-10 -6 Q-12 6 -7 12 Q0 16 7 12 Q12 6 10 -6 Q0 -10 -10 -6Z" fill="url(#handG)" stroke="#9A6A48" stroke-width="1.4" stroke-linejoin="round"/>
-          <path d="M-5 3 L-5 11 M0 4 L0 13 M5 3 L5 11" fill="none" stroke="#A9744F" stroke-width="1.2" stroke-linecap="round" opacity="0.75"/>
-          <ellipse cx="3" cy="-3" rx="4" ry="2.5" fill="#FFE3C8" opacity="0.5"/>
-        </g>
-      </g>
+        <!-- his right arm comes under the lamb's chest; his left hand rests on its side -->
+        <path d="M-60 -156 C-62 -136 -44 -128 -18 -134" fill="none" stroke="#8F7656" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="M-60 -156 C-62 -136 -44 -128 -18 -134" fill="none" stroke="#E6D9C0" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/><path d="M-60 -156 C-62 -136 -44 -128 -18 -134" fill="none" stroke="#A58C68" stroke-width="10" stroke-linecap="round" opacity="0.55" transform="translate(-3 4)" filter="url(#soft2)"/><path d="M-60 -156 C-62 -136 -44 -128 -18 -134" fill="none" stroke="#FFF8EA" stroke-width="5" stroke-linecap="round" opacity="0.7" transform="translate(2 -4)" filter="url(#soft1)"/>
+        <path d="M-26 -146 Q-18 -136 -24 -122" fill="none" stroke="#9C8462" stroke-width="2.5" stroke-linecap="round"/>
+        <g transform="translate(-10 -140) rotate(62) scale(0.95)"><path d="M-8 -9 Q-9.5 -19 -6 -23 Q0 -26 6 -23 Q9.5 -19 8 -9Z" fill="url(#handG)" stroke="#A9775A" stroke-width="0.8" stroke-linejoin="round"/><path d="M-8 -10 Q-10 0 -7 7 Q0 11 7 7 Q10 0 8 -10Z" fill="url(#handG)" stroke="#A9775A" stroke-width="0.8" stroke-linejoin="round"/><path d="M-7.5 -2 Q-14 -5 -14 -12 Q-12.5 -15 -10 -12 L-7 -7" fill="url(#handG)" stroke="#A9775A" stroke-width="0.8" stroke-linejoin="round"/><path d="M-3.8 -11 L-4.2 -21.5 M0 -11 L0 -24 M3.8 -11 L4.2 -21.5" fill="none" stroke="#B07E60" stroke-width="0.7" opacity="0.7"/><path d="M-5 -10 Q0 -12 5 -10" fill="none" stroke="#FFE3CC" stroke-width="1.4" opacity="0.5" stroke-linecap="round"/></g><path d="M66 -152 C68 -132 56 -130 44 -146" fill="none" stroke="#8F7656" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="M66 -152 C68 -132 56 -130 44 -146" fill="none" stroke="#E6D9C0" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/><path d="M66 -152 C68 -132 56 -130 44 -146" fill="none" stroke="#A58C68" stroke-width="10" stroke-linecap="round" opacity="0.55" transform="translate(-3 4)" filter="url(#soft2)"/><path d="M66 -152 C68 -132 56 -130 44 -146" fill="none" stroke="#FFF8EA" stroke-width="5" stroke-linecap="round" opacity="0.7" transform="translate(2 -4)" filter="url(#soft1)"/>
+        <path d="M54 -152 Q44 -146 48 -134" fill="none" stroke="#9C8462" stroke-width="2.5" stroke-linecap="round"/>
+        <g transform="translate(34 -158) rotate(-48) scale(0.95)"><path d="M-8 -9 Q-9.5 -19 -6 -23 Q0 -26 6 -23 Q9.5 -19 8 -9Z" fill="url(#handG)" stroke="#A9775A" stroke-width="0.8" stroke-linejoin="round"/><path d="M-8 -10 Q-10 0 -7 7 Q0 11 7 7 Q10 0 8 -10Z" fill="url(#handG)" stroke="#A9775A" stroke-width="0.8" stroke-linejoin="round"/><path d="M-7.5 -2 Q-14 -5 -14 -12 Q-12.5 -15 -10 -12 L-7 -7" fill="url(#handG)" stroke="#A9775A" stroke-width="0.8" stroke-linejoin="round"/><path d="M-3.8 -11 L-4.2 -21.5 M0 -11 L0 -24 M3.8 -11 L4.2 -21.5" fill="none" stroke="#B07E60" stroke-width="0.7" opacity="0.7"/><path d="M-5 -10 Q0 -12 5 -10" fill="none" stroke="#FFE3CC" stroke-width="1.4" opacity="0.5" stroke-linecap="round"/></g>
       </g>
     </svg>
     <svg class="layer" id="lyFront" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -2496,22 +2526,43 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   const FLEECE = [[-56, -82, 30], [-34, -106, 30], [-4, -114, 32], [28, -108, 30], [54, -86, 30], [50, -58, 26], [20, -46, 28], [-16, -46, 28], [-48, -56, 27], [-2, -80, 44]];
   const CURL = (x, y, r) => `M${x - r} ${y} q${r * 0.5} ${r * 0.9} ${r} 0 q${r * 0.5} ${r * 0.9} ${r} 0`;
   function woolCluster(g, puffs, curls) {
-    puffs.forEach(([x, y, r]) => g.appendChild(svgEl("circle", { cx: x, cy: y + 2, r: r + 3, fill: "#DED3C4" })));
+    puffs.forEach(([x, y, r]) => g.appendChild(svgEl("circle", { cx: x, cy: y + 2, r: r + 3, fill: "#E1D7C8" })));
     puffs.forEach(([x, y, r]) => g.appendChild(svgEl("circle", { cx: x, cy: y, r, fill: "url(#woolG)" })));
-    curls.forEach(([x, y, r]) => g.appendChild(svgEl("path", { d: CURL(x, y, r), fill: "none", stroke: "#E9E0D3", "stroke-width": 1.8, "stroke-linecap": "round" })));
+    curls.forEach(([x, y, r]) => g.appendChild(svgEl("path", { d: CURL(x, y, r), fill: "none", stroke: "#E2D8C9", "stroke-width": 1.5, "stroke-linecap": "round" })));
   }
   woolCluster($("#fleece"), FLEECE, [[-60, -86, 7], [-36, -108, 7], [-8, -118, 7], [24, -110, 7], [50, -90, 7], [-30, -80, 8], [6, -88, 8], [36, -74, 7], [-52, -58, 6], [-18, -54, 7], [16, -50, 7], [46, -60, 6], [-8, -70, 6]]);
   woolCluster($("#tail"), [[0, 0, 13], [-8, 6, 9]], [[-2, 0, 5]]);
   FLEECE.forEach(([x, y, r]) => $("#fleeceClip").appendChild(svgEl("circle", { cx: x, cy: y, r: r + 3 })));
+  {
+    let ws = 11;
+    const wr = () => { ws = (ws * 9301 + 49297) % 233280; return ws / 233280; };
+    const wc = $("#woolCurls");
+    const inside = (x, y) => FLEECE.some(([cx, cy, r]) => (x - cx) ** 2 + (y - cy) ** 2 < (r - 6) ** 2);
+    const pts = [];
+    for (let k = 0; k < 900 && pts.length < 120; k++) {
+      const x = -84 + wr() * 168, y = -140 + wr() * 110;
+      if (inside(x, y) && pts.every(([a, b]) => (a - x) ** 2 + (b - y) ** 2 > 60)) pts.push([x, y]);
+    }
+    pts.sort((a, b) => a[1] - b[1]).forEach(([x, y]) => {
+      const r = 4.5 + wr() * 3;
+      wc.appendChild(svgEl("circle", { cx: (x - 1).toFixed(1), cy: (y + 1.4).toFixed(1), r: (r + 0.8).toFixed(1), fill: "#DCD1C0", opacity: 0.4 }));
+      wc.appendChild(svgEl("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), fill: "url(#curlG)" }));
+      wc.appendChild(svgEl("path", { d: `M${(x - r * 0.55).toFixed(1)} ${(y + r * 0.1).toFixed(1)} q${(r * 0.3).toFixed(1)} ${(r * 0.55).toFixed(1)} ${(r * 0.6).toFixed(1)} 0 q${(r * 0.3).toFixed(1)} ${(-r * 0.55).toFixed(1)} ${(r * 0.55).toFixed(1)} 0`, fill: "none", stroke: "#DDD2C2", "stroke-width": 0.9, "stroke-linecap": "round", opacity: 0.6 }));
+    });
+  }
   woolCluster($("#tuft"), [[-17, -24, 10], [-5, -31, 11], [9, -31, 11], [21, -24, 9], [2, -22, 10]], [[-17, -26, 4], [-4, -33, 4.5], [9, -33, 4.5], [20, -26, 4]]);
 
   // ---- Clouds ----
   const cloudsG = $("#clouds");
-  const CLOUD_PUFFS = [[-95, 12, 44], [-48, -18, 58], [8, -40, 68], [66, -18, 54], [108, 10, 40], [0, 10, 72]];
+  let cs = 3;
+  const cr = () => { cs = (cs * 9301 + 49297) % 233280; return cs / 233280; };
   const clouds = [{ x: 80, y: 130, s: 1.15, v: 4 }, { x: 640, y: 80, s: 0.75, v: 6 }, { x: 1080, y: 200, s: 0.95, v: 5 }, { x: 1560, y: 110, s: 0.85, v: 4.5 }].map((c) => {
     const g = svgEl("g", {});
-    g.appendChild(svgEl("ellipse", { cx: 0, cy: 34, rx: 128, ry: 24, fill: "#D6E4F1" }));
-    CLOUD_PUFFS.forEach(([x, y, r]) => g.appendChild(svgEl("circle", { cx: x, cy: y, r, fill: "url(#cloudG)" })));
+    for (let k = 0; k < 7; k++) g.appendChild(svgEl("ellipse", { cx: (-120 + k * 40 + cr() * 14).toFixed(0), cy: (30 + cr() * 8).toFixed(0), rx: (46 + cr() * 22).toFixed(0), ry: (22 + cr() * 8).toFixed(0), fill: "url(#cloudDim)" }));
+    for (let k = 0; k < 14; k++) {
+      const a = k / 13, x = -125 + a * 250 + (cr() - 0.5) * 20, hump = Math.sin(Math.PI * a);
+      g.appendChild(svgEl("circle", { cx: x.toFixed(0), cy: (14 - hump * (40 + cr() * 30)).toFixed(0), r: (30 + hump * 34 + cr() * 14).toFixed(0), fill: "url(#cloudLit)" }));
+    }
     cloudsG.appendChild(g);
     return Object.assign(c, { g });
   });
@@ -2526,16 +2577,49 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   mtn.appendChild(svgEl("path", { d: "M676 272 Q706 250 738 270 L756 292 L734 284 L718 298 L700 282 L684 294 L668 284 Z", fill: "#EEF4FA" }));
   const far = $("#farHills");
   far.appendChild(svgEl("path", { d: "M-1500 432 Q-600 384 -100 422 Q300 452 650 412 Q1000 382 2500 432 V900 H-1500Z", fill: "url(#farHillG)" }));
-  [[-380, 430, 1], [-250, 424, 0.8], [-90, 428, 1.1], [40, 438, 0.7], [190, 446, 0.9], [660, 418, 0.8], [820, 406, 1.1], [960, 404, 0.9], [1110, 412, 1], [1300, 420, 0.8]].forEach(([x, y, s]) => {
+  let ts = 5;
+  const tr = () => { ts = (ts * 9301 + 49297) % 233280; return ts / 233280; };
+  function tree(parent, x, y, s, haze) {
     const t = svgEl("g", { transform: `translate(${x} ${y}) scale(${s})` });
-    // shadow on the grass away from the sun, a rounded trunk, and leafy puffs lit from the upper right
-    t.appendChild(svgEl("ellipse", { cx: -10, cy: 10, rx: 26, ry: 5, fill: "#2E5A22", opacity: 0.32 }));
-    t.appendChild(svgEl("rect", { x: -3.5, y: -6, width: 7, height: 17, rx: 2, fill: "url(#trunkG)" }));
-    t.appendChild(svgEl("ellipse", { cx: 0, cy: -4, rx: 16, ry: 5, fill: "#24481A", opacity: 0.35 }));
-    [[-12, -14, 15], [10, -16, 16], [0, -28, 18], [-4, -18, 13]].forEach(([cx, cy, r]) => t.appendChild(svgEl("circle", { cx, cy, r: r + 1.2, fill: "#2F5F26" })));
-    [[-12, -14, 15], [10, -16, 16], [0, -28, 18], [-4, -18, 13]].forEach(([cx, cy, r]) => t.appendChild(svgEl("circle", { cx, cy, r, fill: "url(#treeG)" })));
-    far.appendChild(t);
+    t.appendChild(svgEl("ellipse", { cx: -14, cy: 10, rx: 34, ry: 6, fill: "#2E5A22", opacity: 0.3 }));
+    t.appendChild(svgEl("path", { d: "M-4 12 L-3 -14 Q-10 -26 -14 -30 M-3 -10 L3 -30 M3 12 L2 -14 Q8 -24 14 -28", fill: "none", stroke: "url(#trunkG)", "stroke-width": 5, "stroke-linecap": "round" }));
+    const clumps = [];
+    for (let k = 0; k < 22; k++) {
+      const a = tr() * Math.PI * 2, d = Math.sqrt(tr());
+      clumps.push([Math.cos(a) * 30 * d, -36 + Math.sin(a) * 22 * d, 7 + tr() * 6]);
+    }
+    clumps.sort((a, b) => a[0] - a[1] * 0.6 - (b[0] - b[1] * 0.6));
+    clumps.forEach(([cx, cy, r]) => t.appendChild(svgEl("circle", { cx: (cx - 1.5).toFixed(1), cy: (cy + 2).toFixed(1), r: (r + 1.5).toFixed(1), fill: "url(#canopyDark)" })));
+    clumps.forEach(([cx, cy, r]) => { const lit = cx * 0.8 - cy * 0.5 - 8; if (lit > -6) t.appendChild(svgEl("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: r.toFixed(1), fill: "url(#canopyLit)", opacity: clamp((lit + 10) / 26, 0.3, 1).toFixed(2) })); });
+    parent.appendChild(t);
+  }
+  [[-380, 430, 0.62], [-250, 424, 0.5], [-90, 428, 0.68], [40, 438, 0.45], [190, 446, 0.56], [660, 418, 0.5], [820, 406, 0.68], [960, 404, 0.56], [1110, 412, 0.62], [1300, 420, 0.5]].forEach(([x, y, sc]) => tree(far, x, y, sc, 0.22));
+  // sheep grazing far off: heads down, lit from the right
+  [[-200, 438, 0.22, 1], [-160, 444, 0.2, -1], [250, 452, 0.24, 1], [880, 420, 0.2, -1], [920, 426, 0.23, 1], [1180, 430, 0.21, 1]].forEach(([x, y, sc, d]) => {
+    const g = svgEl("g", { transform: `translate(${x} ${y}) scale(${sc * d} ${sc})` });
+    g.appendChild(svgEl("ellipse", { cx: -6, cy: 4, rx: 50, ry: 8, fill: "#2E5A22", opacity: 0.3 }));
+    [[-26, 0], [-12, 2], [18, 0], [30, 2]].forEach(([lx, k]) => g.appendChild(svgEl("rect", { x: lx - 3, y: -20 + k, width: 6, height: 22, fill: "#6B6158" })));
+    g.appendChild(svgEl("ellipse", { cx: 0, cy: -30, rx: 44, ry: 26, fill: "url(#woolG)" }));
+    g.appendChild(svgEl("ellipse", { cx: 46, cy: -12, rx: 11, ry: 14, fill: "#E9E1D4", transform: "rotate(-30 46 -12)" }));
+    far.appendChild(g);
   });
+
+  [[-470, 476, 1.05], [-330, 470, 0.8], [40, 482, 0.9], [1150, 462, 1.1], [1290, 456, 0.85]].forEach(([x, y, sc]) => tree($("#hillTrees"), x, y, sc, 0.08));
+  // grass texture: short strokes in a few greens, plus scattered tiny wildflowers
+  function texture(parent, y0, y1, n, cols, len, flowers) {
+    const d = cols.map(() => "");
+    let fd = { "#FFFFFF": "", "#F6D54A": "", "#C9B6E8": "" };
+    for (let k = 0; k < n; k++) {
+      const x = -1500 + tr() * 4000, y = y0 + tr() * (y1 - y0), h = len * (0.6 + tr() * 0.8) * (0.6 + 0.4 * (y - y0) / (y1 - y0)), b = (tr() - 0.5) * h * 0.6;
+      const i = (tr() * cols.length) | 0;
+      d[i] += `M${x.toFixed(0)} ${y.toFixed(0)}q${(b * 0.3).toFixed(1)} ${(-h * 0.6).toFixed(1)} ${b.toFixed(1)} ${(-h).toFixed(1)}`;
+      if (flowers && tr() < flowers) { const c = Object.keys(fd)[(tr() * 3) | 0]; fd[c] += `M${(x + b).toFixed(0)} ${(y - h).toFixed(0)}h0.1`; }
+    }
+    cols.forEach((c, i) => parent.appendChild(svgEl("path", { d: d[i], fill: "none", stroke: c, "stroke-width": 1.4, "stroke-linecap": "round", opacity: 0.6 })));
+    Object.keys(fd).forEach((c) => fd[c] && parent.appendChild(svgEl("path", { d: fd[c], fill: "none", stroke: c, "stroke-width": 3, "stroke-linecap": "round" })));
+  }
+  texture($("#hillTexture"), 480, 530, 900, ["#5E8C3C", "#9CBF6C", "#73A04C"], 6, 0.05);
+  texture($("#meadowTexture"), 522, 600, 1600, ["#4D833A", "#8DBA5A", "#669A43", "#A9CB74"], 11, 0.04);
 
   // ---- Daisies ----
   const daisyHeads = [];
@@ -2558,9 +2642,10 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   const GREENS = ["#4F9A35", "#62AF42", "#7CC555", "#3E8A2C", "#8ED062"];
   let seed = 7;
   const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-  for (let x = -520; x < 1520; x += 9 + rnd() * 10) {
-    const h = 26 + rnd() * 52, b = (rnd() - 0.5) * 34, w = 3 + rnd() * 3, base = 616;
-    grassGroups[(rnd() * 3) | 0].appendChild(svgEl("path", { d: `M${(x - w).toFixed(1)} ${base} Q${(x + b * 0.4).toFixed(1)} ${base - h * 0.55} ${(x + b).toFixed(1)} ${base - h} Q${(x + b * 0.4 + w * 0.6).toFixed(1)} ${base - h * 0.5} ${(x + w).toFixed(1)} ${base}Z`, fill: GREENS[(rnd() * GREENS.length) | 0] }));
+  const BLADES = ["url(#bladeG)", "url(#bladeG2)", "url(#bladeG3)"];
+  for (let x = -520; x < 1520; x += 5 + rnd() * 7) {
+    const h = 24 + rnd() * 56, b = (rnd() - 0.5) * 40, w = 1.6 + rnd() * 2.2, base = 616;
+    grassGroups[(rnd() * 3) | 0].appendChild(svgEl("path", { d: `M${(x - w).toFixed(1)} ${base} Q${(x + b * 0.4).toFixed(1)} ${base - h * 0.55} ${(x + b).toFixed(1)} ${base - h} Q${(x + b * 0.4 + w * 0.6).toFixed(1)} ${base - h * 0.5} ${(x + w).toFixed(1)} ${base}Z`, fill: BLADES[(rnd() * BLADES.length) | 0] }));
   }
   [[-260, 588, 1.1], [-60, 596, 1], [150, 590, 1.25], [330, 598, 0.95], [610, 592, 1.15], [790, 597, 1], [1000, 590, 1.2], [1210, 596, 1]].forEach(([x, y, s]) => daisy(grassGroups[1], x, y, s, 28));
 
@@ -2605,7 +2690,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     browL: E("browL"), browR: E("browR"), mouth: E("lmouth"), tear: E("ltear"),
     cheekL: E("lcheekL"), cheekR: E("lcheekR"), baa: E("baa"), baaText: E("baaText"),
     shep: E("shep"), shepHoldAO: E("shepHoldAO"), shepInner: E("shepInner"), shepArms: E("shepArms"), armsDown: E("armsDown"),
-    shepEyesOpen: E("shepEyesOpen"), shepEyesHappy: E("shepEyesHappy"),
+    shepEyesOpen: E("shepEyesOpen"), shepEyesHappy: E("shepEyesHappy"), shepHead: E("shepHead"),
     sun: E("sun"), gloom: E("gloom"), lambShadow: E("lambShadow"), meter: E("meterFill"),
     fleece: E("fleece"), fleeceShade: E("fleeceShade"), headAO: E("headAO"),
     woolG: E("woolG"), faceG: E("faceG"), legG: E("legG"), legBackG: E("legBackG"), bodySide: E("bodySide"),
@@ -2614,6 +2699,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   // ---- depth: z = 0 is close to us, 1 is far back in the meadow ----
   const groundAt = (z) => lerp(572, 528, z), scaleAt = (z) => lerp(1.04, 0.68, z);
   const SHEP_Z = (572 - (GROUND + 6)) / 44;
+  const HOLD_X = 20, HOLD_Y = -104, HOLD_S = 0.72; // where the lamb sits in the shepherd's arms
   // springs give the floppy follow-through on ears, head, tail and wool
   const spring = () => ({ x: 0, v: 0 });
   const stepSpring = (sp, target, k, d, dt) => { sp.v += ((target - sp.x) * k - sp.v * d) * dt; sp.x += sp.v * dt; return sp.x; };
@@ -2631,7 +2717,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   const cam = { x: 0, tilt: 0, tiltRaw: 0 };
   const L = { x: 420, y: 0, vy: 0, dir: 1, phi: 0, lie: 0, lieT: 0, jumpCD: 1.2, land: 0, pronk: false, state: "free", jt: 0, jx0: 0, baaT: 0, lastHappy: false, held: 0,
     z: 0.35, tz: 0.35, zT: 2.5, pre: 0, preVy: 0, jz0: 0 };
-  const S = { x: 1400, on: false, phase: "off", t: 0, exitT: 0 };
+  const S = { x: 1400, on: false, phase: "off", t: 0, exitT: 0, bow: 0 };
   let endT = 0;
 
   function view() {
@@ -2654,7 +2740,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     const held = L.state === "held";
     // legs
     let fl = 0, fr = 0, bl = 0, br = 0, legS = 1 - 0.7 * L.lie;
-    if (held) { fl = -70; fr = -60; bl = 70; br = 60; legS = 0.8; }
+    if (held) { fl = 8; fr = 18; bl = -10; br = -2; legS = 0.72; }
     else if (air) { if (L.pronk) { fl = fr = bl = br = 0; } else { fl = -40; fr = -30; bl = 40; br = 30; } }
     else if (spdN > 0.01) { const a = Math.sin(L.phi) * (10 + 32 * spdN); fl = a; br = a; fr = -a; bl = -a; }
     const leg = (g, x, y, a) => g.setAttribute("transform", `translate(${x} ${y}) rotate(${a.toFixed(1)}) scale(1 ${legS.toFixed(2)})`);
@@ -2663,7 +2749,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     let bob = air || held ? 0 : -Math.abs(Math.sin(L.phi)) * (2 + 9 * spdN);
     if (spdN < 0.01 && !air) bob = Math.sin(t * 2.2) * 1.6;
     const lieOff = 34 * L.lie;
-    const tilt = held ? -6 : air ? clamp(-L.vy * 0.012, -14, 14) : 0;
+    const tilt = held ? -3 : air ? clamp(-L.vy * 0.012, -14, 14) : 0;
     // squash when crouching or landing, stretch while flying; feet stay planted
     const sqz = reduceMotion ? 0 : stepSpring(SP.squash, L.pre > 0 ? 0.14 : 0, 260, 14, dt);
     const str = air && !held && !reduceMotion ? clamp(Math.abs(L.vy) / 1300, 0, 0.13) : 0;
@@ -2765,16 +2851,17 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       L.jt += dt;
       const p = clamp(L.jt / 0.9);
       const ease = p * p * (3 - 2 * p);
-      L.x = lerp(L.jx0, S.x + 4, ease); L.z = lerp(L.jz0, SHEP_Z, ease);
-      L.y = lerp(0, -96, ease) - Math.sin(Math.PI * p) * 150;
+      L.x = lerp(L.jx0, S.x + HOLD_X, ease); L.z = lerp(L.jz0, SHEP_Z, ease);
+      L.y = lerp(0, HOLD_Y, ease) - Math.sin(Math.PI * p) * 150;
       L.vy = p < 0.5 ? -300 : 300; L.pronk = true;
+      if (p > 0.55) L.dir = -1; // turns in the air to snuggle in, head by his shoulder
       if (p >= 1) {
-        L.state = "held"; L.held = 0; L.y = -96; L.vy = 0;
+        L.state = "held"; L.held = 0; L.y = HOLD_Y; L.vy = 0; L.dir = -1;
         el.shepArms.style.display = ""; el.armsDown.style.display = "none";
         for (let i = 0; i < 8; i++) spawn("heart", S.x + (Math.random() - 0.5) * 160, GROUND - 260 - Math.random() * 40, { vy: -60 - Math.random() * 40, vx: (Math.random() - 0.5) * 60, life: 2.4, s: 1.2 + Math.random() * 0.8, vr: (Math.random() - 0.5) * 40 });
       }
     } else if (L.state === "held") {
-      L.held += dt; L.x = S.x + 4; L.y = -96 + Math.sin(t * 2) * 2;
+      L.held += dt; L.x = S.x + HOLD_X; L.y = HOLD_Y + Math.sin(t * 2) * 1.5; L.dir = -1;
       if (phase === "ending" && L.held > 1.3) finishEnding();
       if (Math.random() < dt * 1.2) spawn("heart", S.x + (Math.random() - 0.5) * 120, GROUND - 280, { vy: -50, vx: (Math.random() - 0.5) * 30, life: 2.2, s: 1 + Math.random() * 0.6 });
     } else {
@@ -2793,7 +2880,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     const inArms = L.state === "held" || L.state === "jumpUp";
     const zs = scaleAt(L.z);
     const base = L.state === "held" ? GROUND : L.state === "jumpUp" ? lerp(groundAt(L.jz0), GROUND, clamp(L.jt / 0.9)) : groundAt(L.z);
-    const scale = inArms ? (L.state === "held" ? 0.7 : lerp(zs, 0.7, clamp(L.jt / 0.9))) : zs;
+    const scale = inArms ? (L.state === "held" ? HOLD_S : lerp(zs, HOLD_S, clamp(L.jt / 0.9))) : zs;
     const yOff = inArms ? L.y : L.y * zs;
     setLightSide(L.dir);
     el.lamb.setAttribute("transform", `translate(${L.x.toFixed(1)} ${(base + yOff).toFixed(1)}) scale(${(L.dir * scale).toFixed(3)} ${scale.toFixed(3)})`);
@@ -2847,6 +2934,8 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     el.shepArms.setAttribute("transform", tr);
     el.shepHoldAO.style.display = el.shepArms.style.display;
     const happy = L.state === "held" ? 1 : 0;
+    S.bow += (happy - S.bow) * Math.min(1, dt * 3);
+    el.shepHead.setAttribute("transform", `translate(${(-3 * S.bow).toFixed(1)} ${(-262 + 3 * S.bow).toFixed(1)}) rotate(${(-9 * S.bow).toFixed(1)} 0 20)`);
     el.shepEyesOpen.setAttribute("opacity", String(1 - happy));
     el.shepEyesHappy.setAttribute("opacity", String(happy));
   }
