@@ -31,6 +31,29 @@ A second version lives at https://sdjoshuahall.github.io/MrSing/lamb/
 - The louder the kids sing, the faster the lamb runs and the higher it jumps. At the end, the shepherd comes and the lamb jumps into his arms.
 - Game mode (on by default; switch it off in Grown-ups): every syllable earns points for being sung on time, and for being on pitch when the song was learned from the recording (that's where the tune comes from). A note lane above the words shows each note coming up and the kids' voice as they sing. Words are rated Perfect, Great, Good or Miss, a streak of good notes raises the multiplier up to ×4, and the end screen shows the points, how much was on pitch and the best streak. Each song remembers its best score on that device. The words are scored by timing, not by speech recognition, so no voices leave the device.
 
+## Little Lamb Sing-Along Game (the simpler rebuild)
+
+A rebuild of the lamb version, made for singing as a group: https://sdjoshuahall.github.io/MrSing/sing/
+
+- **Set up a song once** (Grown-ups → Add a song):
+  1. Paste the words from **Lyrics Only** on the song's page.
+  2. Optionally choose its **Accompaniment** MP3.
+  3. Tap once as each line starts while the piano plays (or while you sing), and once more when the singing ends.
+- **The piano MP3 is the clock:**
+  - The ball is timed against it, so it can't drift.
+  - Speed changes slow or speed up the piano without changing its key.
+  - With a live pianist, leave the MP3 out (or switch it off), and the ball follows the tapped timing after a 3-beat count-in.
+- **Flowers, not points:**
+  - Each line grows up to 3 flowers in the meadow. It's scored on how many voices join in, how strongly, and whether they start on time.
+  - Loudness is measured against the room and piano during the song's introduction, so the piano alone doesn't count.
+  - The shepherd counts the flowers at the end.
+- **Line challenges** (switch on or off in Grown-ups):
+  - Some lines get a surprise, shown one line ahead with a picture.
+  - The lamb listens for these: Whisper, Lion, Start tiny/grow big, Start big/get tiny, and Sing it in your head.
+  - These are just for fun and score like a normal line: Smile, Hands on head, One foot, and more.
+  - Pick which ones are in the mix, and whether they come on a few lines, about half, or every line.
+- **If the ball is a little early or late:** use Grown-ups → Ball timing → Earlier/Later.
+
 No song words or recordings are stored in this repository.
 
 ## Privacy

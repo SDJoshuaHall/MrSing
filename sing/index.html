@@ -1,0 +1,2458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lamb Sing Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: meadow scene on top (lamb + shepherd), a paper lyrics card with the bouncing ball below it, play/speed controls at the bottom. Sheets slide over for songs and grown-up settings. */
+:root {
+  --ink: #3A2E2A;
+  --paper: #FFFBF2;
+  --paper-2: #F6EEDD;
+  --coral: #FF7F57;
+  --coral-dark: #E2603A;
+  --gold: #FFC93C;
+  --berry: #E9577F;
+  --leaf: #5FAE4E;
+  --muted: #7A6A62;
+  --font: "Fredoka", ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--paper);
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button, input, textarea { font-family: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 4px solid var(--coral); outline-offset: 2px; }
+
+#app {
+  position: fixed; inset: 0;
+  display: grid;
+  grid-template-rows: minmax(170px, 1fr) auto auto;
+  user-select: none; -webkit-user-select: none;
+}
+
+/* ---------- Scene ---------- */
+.scene { position: relative; overflow: hidden; background: #BFE6FF; }
+#scene, .scene svg.layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; }
+#lySky { will-change: transform; }
+#lyMtn { filter: blur(1.3px); will-change: transform; }
+#lyHills { filter: blur(0.6px); will-change: transform; }
+#lyFront { filter: blur(1.5px); will-change: transform; }
+.topbar {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 3;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding-top: max(10px, env(safe-area-inset-top, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wordmark { line-height: 1; text-shadow: 0 2px 0 rgba(255,255,255,0.6); white-space: nowrap; }
+.pill { white-space: nowrap; }
+@media (max-width: 430px) { .pill .lbl { display: none; } .pill { padding: 9px 11px; } }
+.wordmark b { display: block; font-size: clamp(22px, 3.6vw, 32px); font-weight: 700; }
+.wordmark span { font-size: clamp(12px, 1.5vw, 15px); font-weight: 500; opacity: 0.75; }
+.top-actions { display: flex; gap: 8px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 0; border-radius: 999px; padding: 9px 14px;
+  background: rgba(255,255,255,0.82);
+  font-size: 15px; font-weight: 600;
+  box-shadow: 0 2px 0 rgba(58,46,42,0.18);
+}
+.pill svg { width: 18px; height: 18px; flex: none; }
+.hearts {
+  position: absolute; z-index: 2; left: 50%; transform: translateX(-50%);
+  top: calc(max(10px, env(safe-area-inset-top, 0px)) + 52px);
+  display: flex; gap: 6px; padding: 5px 10px; border-radius: 999px;
+  background: rgba(255,255,255,0.55);
+}
+.hearts svg { width: 24px; height: 24px; transition: transform .25s cubic-bezier(.3,1.8,.5,1); }
+.hearts path { fill: rgba(58,46,42,0.15); }
+.hearts svg.on path { fill: var(--berry); }
+.hearts svg.on { transform: scale(1.15); }
+
+/* ---------- Lyrics ---------- */
+.lyrics {
+  position: relative; z-index: 2;
+  margin-top: -26px;
+  background: var(--paper);
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -10px 26px rgba(24, 64, 24, 0.22);
+  padding-block: 12px 6px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  min-height: 150px;
+}
+.song-meta { display: flex; align-items: baseline; justify-content: center; gap: 8px; font-size: 14px; color: var(--muted); font-weight: 500; text-align: center; flex-wrap: wrap; }
+.song-meta b { color: var(--ink); font-weight: 600; font-size: 16px; }
+.lyrics-stage { position: relative; padding-top: 40px; padding-bottom: 6px; text-align: center; }
+.row {
+  font-size: clamp(24px, 5.6vw, 46px); font-weight: 600; line-height: 1.3;
+  min-height: 1.3em; transition: opacity .3s, font-size .3s;
+  text-wrap: balance;
+}
+.row.next { opacity: 0.4; font-size: clamp(18px, 4vw, 32px); }
+.word { display: inline-block; padding: 0 0.12em; border-radius: 0.25em; transition: color .15s, background-color .15s; }
+.word.sung { color: var(--coral-dark); }
+.word.on { color: var(--ink); background: #FFE7A3; }
+.ball {
+  position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FFD9C9 0 18%, var(--coral) 20% 100%);
+  border: 3px solid var(--ink);
+  pointer-events: none; will-change: transform;
+}
+.lane-wrap { position: relative; height: 66px; margin: 6px -4px 0; }
+#lane { width: 100%; height: 100%; display: block; border-radius: 14px; background: linear-gradient(#F4EDE1, #EFE6D7); box-shadow: inset 0 2px 6px rgba(58,46,42,0.12); }
+.pop { position: absolute; left: 22%; top: 50%; transform: translate(-50%, -50%); font-weight: 700; font-size: 20px; pointer-events: none; opacity: 0; white-space: nowrap; text-shadow: 0 2px 0 #fff, 0 -1px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff; }
+.pop.go { animation: popup .9s ease-out forwards; }
+@keyframes popup { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); } 18% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); } 70% { opacity: 1; transform: translate(-50%, -90%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -120%) scale(1); } }
+.score-hud { margin-top: 6px; display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,0.75); box-shadow: 0 2px 0 rgba(58,46,42,0.15); font-variant-numeric: tabular-nums; }
+.score-hud b { font-size: 18px; color: var(--ink); }
+.score-hud span { font-size: 14px; font-weight: 700; color: var(--coral-dark); }
+.score-hud.bump b { animation: bump .25s ease-out; }
+@keyframes bump { 50% { transform: scale(1.18); } }
+.score-hud b { display: inline-block; }
+.result-score { font-weight: 600; color: var(--ink); margin: 0; }
+.countdown {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  font-size: clamp(56px, 12vw, 96px); font-weight: 700; color: var(--coral);
+  -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill;
+  pointer-events: none;
+}
+.empty, .result { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding-block: 10px 6px; }
+.empty p, .result p { margin: 0; font-size: 16px; color: var(--muted); font-weight: 500; max-width: 42ch; }
+.result { gap: 8px; }
+.result h2 { margin: 0; font-size: clamp(24px, 5vw, 38px); }
+.result .stars { display: flex; gap: 8px; }
+.result .stars svg { width: 34px; height: 34px; }
+.result .stars path { fill: rgba(58,46,42,0.15); stroke: rgba(58,46,42,0.25); stroke-width: 2; }
+.result .stars svg.on path { fill: var(--gold); stroke: var(--ink); stroke-width: 3; }
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 3px solid var(--ink); border-radius: 999px;
+  padding: 10px 20px; font-size: 18px; font-weight: 600;
+  background: #fff; box-shadow: 0 4px 0 var(--ink);
+  transition: transform .08s, box-shadow .08s;
+}
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.btn.primary { background: var(--coral); color: #fff; }
+.btn.small { font-size: 15px; padding: 7px 14px; border-width: 2px; box-shadow: 0 3px 0 var(--ink); }
+.btn svg { width: 1.1em; height: 1.1em; }
+
+/* ---------- Controls ---------- */
+.controls {
+  display: flex; align-items: center; justify-content: center; gap: 14px 18px; flex-wrap: wrap;
+  padding-block: 8px max(12px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--paper);
+}
+.round {
+  width: 48px; height: 48px; border-radius: 50%;
+  border: 3px solid var(--ink); background: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.round svg { width: 22px; height: 22px; }
+.round.play { width: 66px; height: 66px; background: var(--coral); color: #fff; box-shadow: 0 4px 0 var(--ink); }
+.round.play svg { width: 30px; height: 30px; }
+.round.play.pulse { animation: pulse 1.6s ease-in-out infinite; }
+.round:disabled { opacity: 0.4; cursor: default; }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.speed { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.speed input { width: min(46vw, 220px); accent-color: var(--coral); }
+.speed-read { min-width: 4.2em; padding: 3px 8px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 700; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; cursor: pointer; box-shadow: 0 2px 0 var(--ink); }
+.speed-read small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+@media (max-width: 430px) { .speed input { width: 34vw; } .speed { gap: 6px; } }
+.speed-inputs { display: flex; gap: 14px; flex-wrap: wrap; }
+.speed-inputs label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 15px; }
+.speed-inputs .num { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.speed-inputs input { width: 5.2em; font: inherit; font-size: 22px; font-weight: 700; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* ---------- Sheets ---------- */
+.sheet {
+  position: fixed; inset: 0; z-index: 10;
+  background: rgba(58,46,42,0.42);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.sheet-card {
+  width: min(620px, 100%);
+  max-height: calc(100% - max(24px, env(safe-area-inset-top, 0px)));
+  background: var(--paper);
+  border: 4px solid var(--ink); border-bottom: 0;
+  border-radius: 26px 26px 0 0;
+  display: flex; flex-direction: column;
+  padding-block: 16px max(16px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  gap: 12px;
+  user-select: text; -webkit-user-select: text;
+}
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sheet-head h2 { margin: 0; font-size: 24px; text-wrap: balance; }
+.x { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; font-size: 22px; line-height: 1; flex: none; }
+.tabs { display: flex; gap: 6px; background: var(--paper-2); padding: 4px; border-radius: 14px; }
+.tabs button { flex: 1; border: 0; background: transparent; border-radius: 10px; padding: 9px 6px; font-size: 15px; font-weight: 600; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 0 rgba(58,46,42,0.2); }
+.search { width: 100%; font-size: 17px; padding: 11px 14px; border: 2px solid #D8CBB8; border-radius: 12px; background: #fff; }
+.song-list { overflow-y: auto; min-height: 0; flex: 1 1 auto; margin: 0 -6px; padding: 0 6px; -webkit-overflow-scrolling: touch; }
+.list-label { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 10px 2px 6px; }
+.song-item {
+  width: 100%; display: grid; grid-template-columns: 3.4em 1fr auto; align-items: center; gap: 10px;
+  text-align: left; border: 0; border-bottom: 1px solid #EADFCD; background: transparent;
+  padding: 11px 4px; font-size: 17px;
+}
+.song-item:hover { background: #FFF3DA; }
+.song-item .num { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; font-size: 15px; }
+.song-item .t { min-width: 0; font-weight: 500; }
+.chip { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+.chip.ready { background: #DFF3D6; color: #2F6B22; }
+.chip.add { background: #FFE6DC; color: #A8431F; }
+.steps { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; min-height: 0; }
+.step { display: flex; flex-direction: column; gap: 8px; }
+.step h3 { margin: 0; font-size: 17px; }
+.step p, .note { margin: 0; font-size: 15px; color: var(--muted); line-height: 1.4; }
+a.btn { text-decoration: none; color: var(--ink); align-self: flex-start; }
+textarea {
+  width: 100%; min-height: 34vh; resize: vertical;
+  font-size: 17px; line-height: 1.45; padding: 12px; border: 2px solid #D8CBB8; border-radius: 12px; background: #fff;
+}
+.tap-stage { text-align: center; padding: 10px 0; }
+.tap-now { font-size: clamp(28px, 7vw, 48px); font-weight: 700; min-height: 1.3em; }
+.tap-next { font-size: 18px; color: var(--muted); min-height: 1.4em; }
+.tap-progress { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tap-btn {
+  width: 100%; min-height: 120px; border-radius: 24px;
+  border: 4px solid var(--ink); background: var(--gold);
+  font-size: 34px; font-weight: 700; box-shadow: 0 6px 0 var(--ink);
+}
+.tap-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
+.field label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.field input[type=range] { width: 100%; accent-color: var(--coral); }
+.scale-labels { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.meter { height: 14px; border-radius: 7px; background: #EFE6D6; overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #9BD8FF, #7BD86A, #FFC93C, #FF7F57); border-radius: 7px; }
+.check { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 500; }
+.check input { width: 22px; height: 22px; accent-color: var(--coral); }
+hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%; }
+
+/* ---------- Start ---------- */
+.start {
+  position: fixed; inset: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,251,242,0.55);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.start-card {
+  background: var(--paper); border: 4px solid var(--ink); border-radius: 28px;
+  padding: 24px 22px; max-width: 440px; width: 100%;
+  display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+  box-shadow: 0 8px 0 rgba(58,46,42,0.25);
+}
+.start-card h1 { margin: 0; font-size: clamp(28px, 7vw, 40px); line-height: 1.05; text-wrap: balance; }
+.start-card p { margin: 0; font-size: 16px; color: var(--muted); }
+.big { font-size: 24px; padding: 14px 30px; }
+.link { background: none; border: 0; font-size: 16px; font-weight: 600; text-decoration: underline; color: var(--muted); padding: 6px; }
+.error { background: #FFE6DC; border: 2px solid var(--coral-dark); border-radius: 14px; padding: 10px 14px; font-weight: 500; font-size: 15px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .round.play.pulse { animation: none; }
+}
+
+/* ---------- Sing game additions ---------- */
+.score-hud .fl { font-size: 18px; color: inherit; }
+.btn-row.left { justify-content: flex-start; }
+.lyrics-stage .pop { left: 50%; top: 4px; font-size: clamp(18px, 3.6vw, 24px); z-index: 2; }
+.ch-banner { height: 46px; display: flex; align-items: center; justify-content: center; margin-top: 6px; }
+.chip-ch {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 100%;
+  padding: 5px 14px; border-radius: 999px;
+  font-weight: 700; font-size: clamp(15px, 3.4vw, 21px); line-height: 1.2;
+  background: var(--paper-2); color: var(--muted); border: 2px dashed #D8CBB8;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; visibility: hidden;
+}
+.chip-ch .em { font-size: 1.4em; line-height: 1; }
+.chip-ch.now { background: var(--gold); color: var(--ink); border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); animation: bump .35s ease-out; }
+@keyframes bump { 50% { transform: scale(1.1); } }
+.chmark { display: inline-block; margin-right: 0.15em; }
+.status { margin: 0; font-size: 15px; font-weight: 600; color: #2F6B22; }
+.status.todo { color: #A8431F; }
+.opt { font-weight: 500; color: var(--muted); font-size: 14px; }
+.all-view { display: flex; flex-direction: column; gap: 12px; min-height: 0; flex: 1 1 auto; }
+#mineView .song-item { grid-template-columns: 1fr auto; font-size: 19px; padding: 14px 6px; }
+#mineView .song-item .num { display: none; }
+.ch-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.ch-list label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border: 2px solid #D8CBB8; border-radius: 999px; background: #fff; font-size: 15px; font-weight: 500; cursor: pointer; }
+.ch-list input { width: 18px; height: 18px; margin: 0; accent-color: var(--coral); }
+.seg { display: flex; gap: 6px; background: var(--paper-2); padding: 4px; border-radius: 14px; }
+.seg label { position: relative; flex: 1; text-align: center; padding: 9px 6px; border-radius: 10px; font-weight: 600; font-size: 15px; color: var(--muted); cursor: pointer; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { background: #fff; color: var(--ink); box-shadow: 0 1px 0 rgba(58,46,42,0.2); }
+.seg label:has(input:focus-visible) { outline: 4px solid var(--coral); }
+.nudge { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 600; font-size: 15px; }
+.nudge > span { flex-basis: 100%; }
+.nudge b { min-width: 7em; text-align: center; font-variant-numeric: tabular-nums; }
+.tap-btn.flash { background: #FFE7A3; }
+
+</style>
+</head>
+<body>
+<div id="app">
+  <section class="scene" id="sceneWrap">
+    <!-- the meadow is stacked in layers so each depth can blur and slide on its own -->
+    <svg class="layer" id="lySky" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1A74D1"/>
+          <stop offset="0.55" stop-color="#55AEEE"/>
+          <stop offset="1" stop-color="#CFEBFF"/>
+        </linearGradient>
+        <radialGradient id="sunG"><stop offset="0" stop-color="#FFF9DC" stop-opacity="0.95"/><stop offset="0.35" stop-color="#FFF2B8" stop-opacity="0.5"/><stop offset="1" stop-color="#FFF2B8" stop-opacity="0"/></radialGradient>
+        <radialGradient id="cloudG" cx="0.58" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.65" stop-color="#F5F9FD"/><stop offset="1" stop-color="#D2E2F1"/></radialGradient>
+        <linearGradient id="mtnG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#94ACCB"/><stop offset="1" stop-color="#C4D6E6"/></linearGradient>
+        <linearGradient id="farHillG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9D584"/><stop offset="1" stop-color="#84BC60"/></linearGradient>
+        <linearGradient id="midHillG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8DC866"/><stop offset="1" stop-color="#5C9C41"/></linearGradient>
+        <linearGradient id="meadowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#79BB50"/><stop offset="1" stop-color="#3E842F"/></linearGradient>
+        <radialGradient id="woolG" cx="0.62" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.45" stop-color="#FDFAF4"/><stop offset="0.82" stop-color="#E3D6C4"/><stop offset="0.95" stop-color="#E9E5DE"/><stop offset="1" stop-color="#F4F6F8"/></radialGradient>
+        <radialGradient id="faceG" cx="0.6" cy="0.34" r="0.78"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#FBF7F1"/><stop offset="0.92" stop-color="#E2D5C3"/><stop offset="1" stop-color="#EEEDEA"/></radialGradient>
+        <linearGradient id="legG" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.55" stop-color="#F6F1E9"/><stop offset="1" stop-color="#D9CDBC"/></linearGradient>
+        <linearGradient id="legBackG" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#EDE5DA"/><stop offset="1" stop-color="#C9BDAC"/></linearGradient>
+        <linearGradient id="legAO" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A6650" stop-opacity="0.55"/><stop offset="0.4" stop-color="#7A6650" stop-opacity="0"/></linearGradient>
+        <linearGradient id="bodyShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0.42" stop-color="#8A7660" stop-opacity="0"/><stop offset="0.8" stop-color="#8A7660" stop-opacity="0.3"/><stop offset="0.93" stop-color="#7C8F5C" stop-opacity="0.3"/><stop offset="1" stop-color="#8DBE62" stop-opacity="0.38"/></linearGradient>
+        <linearGradient id="bodySide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7E6C58" stop-opacity="0.34"/><stop offset="0.42" stop-color="#7E6C58" stop-opacity="0"/><stop offset="0.86" stop-color="#FFF8E6" stop-opacity="0"/><stop offset="1" stop-color="#FFF8E6" stop-opacity="0.45"/></linearGradient>
+        <radialGradient id="aoG"><stop offset="0" stop-color="#5E4C3A" stop-opacity="0.42"/><stop offset="1" stop-color="#5E4C3A" stop-opacity="0"/></radialGradient>
+        <radialGradient id="contactG"><stop offset="0" stop-color="#173812" stop-opacity="0.55"/><stop offset="1" stop-color="#173812" stop-opacity="0"/></radialGradient>
+        <linearGradient id="hazeG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF5FF" stop-opacity="0"/><stop offset="0.75" stop-color="#EAF5FF" stop-opacity="0.38"/><stop offset="1" stop-color="#EAF5FF" stop-opacity="0"/></linearGradient>
+        <clipPath id="fleeceClip"></clipPath>
+        <radialGradient id="earInG" cx="0.5" cy="0.5" r="0.6"><stop offset="0" stop-color="#F8A590"/><stop offset="1" stop-color="#E2725F"/></radialGradient>
+        <radialGradient id="irisG" cx="0.5" cy="0.62" r="0.62"><stop offset="0" stop-color="#66D6C3"/><stop offset="0.6" stop-color="#2C9A8D"/><stop offset="1" stop-color="#1A5A58"/></radialGradient>
+        <radialGradient id="blushG"><stop offset="0" stop-color="#F48A9C" stop-opacity="0.7"/><stop offset="1" stop-color="#F48A9C" stop-opacity="0"/></radialGradient>
+        <radialGradient id="shadowG"><stop offset="0" stop-color="#1D4518" stop-opacity="0.38"/><stop offset="1" stop-color="#1D4518" stop-opacity="0"/></radialGradient>
+        <linearGradient id="robeG" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#EEDDBE"/><stop offset="1" stop-color="#C6A87E"/></linearGradient>
+        <linearGradient id="mantleG" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#AE8763"/><stop offset="1" stop-color="#77553A"/></linearGradient>
+        <linearGradient id="clothG" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FCF6EA"/><stop offset="1" stop-color="#D9C8AA"/></linearGradient>
+        <radialGradient id="skinG" cx="0.6" cy="0.36" r="0.72"><stop offset="0" stop-color="#ECC29E"/><stop offset="1" stop-color="#C88C64"/></radialGradient>
+        <linearGradient id="beardG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A563D"/><stop offset="1" stop-color="#5A3E2B"/></linearGradient>
+        <linearGradient id="staffG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#94704A"/><stop offset="1" stop-color="#5C3F27"/></linearGradient>
+      </defs>
+      <rect x="-1500" y="-600" width="4000" height="1300" fill="url(#skyG)"/>
+      <g id="sun" transform="translate(860 60)"><circle r="200" fill="url(#sunG)"/></g>
+      <g id="clouds"></g>
+    </svg>
+    <svg class="layer" id="lyMtn" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <g id="mountains"></g>
+    </svg>
+    <svg class="layer" id="lyHills" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <g id="farHills"></g>
+      <rect x="-1500" y="360" width="4000" height="110" fill="url(#hazeG)"/>
+      <path d="M-1500 482 Q-300 444 300 472 Q700 496 1100 462 Q1600 438 2500 482 V900 H-1500Z" fill="url(#midHillG)"/>
+    </svg>
+    <svg class="layer" id="lyMid" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <path d="M-1500 526 Q-200 502 400 521 Q800 536 1200 516 Q1700 502 2500 526 V900 H-1500Z" fill="url(#meadowG)"/>
+      <g id="daisiesBack"></g>
+      <rect id="gloom" x="-1500" y="-600" width="4000" height="1300" fill="#5D6A79" opacity="0"/>
+    </svg>
+    <svg class="layer" id="scene" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-label="A sunny meadow with a little lamb">
+      <g id="fxBack"></g>
+      <!-- shepherd -->
+      <g id="shep" style="display:none">
+        <g id="shepInner">
+          <path d="M54 2 L54 -284 C54 -330 6 -334 2 -294" fill="none" stroke="url(#staffG)" stroke-width="10" stroke-linecap="round"/>
+          <ellipse cx="-14" cy="2" rx="78" ry="11" fill="url(#shadowG)"/><ellipse cx="0" cy="1" rx="44" ry="5" fill="url(#contactG)"/>
+          <ellipse cx="-22" cy="0" rx="17" ry="6" fill="#7A5A42"/>
+          <ellipse cx="22" cy="0" rx="17" ry="6" fill="#7A5A42"/>
+          <path d="M-58 -4 L58 -4 L44 -192 Q0 -206 -44 -192 Z" fill="url(#robeG)" stroke="#8C6E52" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M-20 -150 Q-24 -80 -30 -6 M16 -110 Q22 -60 26 -6" fill="none" stroke="#B89A72" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+          <path d="M-46 -190 Q-14 -204 14 -198 L-14 -60 L-54 -14 Z" fill="url(#mantleG)" stroke="#5E432E" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M-50 -122 L50 -122 L49 -106 L-51 -106Z" fill="#B65B43" stroke="#7E3A28" stroke-width="2" stroke-linejoin="round"/>
+          <rect x="-12" y="-214" width="24" height="22" fill="#C98F68"/>
+          <g id="armsDown">
+            <path d="M-40 -186 Q-62 -150 -58 -112" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round"/>
+            <path d="M-40 -186 Q-62 -150 -58 -112" fill="none" stroke="#E2CDAA" stroke-width="20" stroke-linecap="round"/>
+            <circle cx="-58" cy="-104" r="10" fill="url(#skinG)"/>
+            <path d="M40 -186 Q62 -176 54 -160" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round"/>
+            <path d="M40 -186 Q62 -176 54 -160" fill="none" stroke="#D4BB94" stroke-width="20" stroke-linecap="round"/>
+            <circle cx="54" cy="-158" r="10" fill="url(#skinG)"/>
+          </g>
+          <g id="shepHead" transform="translate(0 -242)">
+            <path d="M-40 -4 Q-44 -46 0 -48 Q44 -46 40 -4 L46 42 L-46 42Z" fill="url(#clothG)" stroke="#A8906C" stroke-width="2.5" stroke-linejoin="round"/>
+            <ellipse cx="0" cy="2" rx="27" ry="31" fill="url(#skinG)"/>
+            <path d="M-26 4 Q-25 42 0 46 Q25 42 26 4 Q15 22 0 22 Q-15 22 -26 4Z" fill="url(#beardG)"/>
+            <path d="M-31 -10 Q-30 -42 0 -42 Q30 -42 31 -10 Q0 -24 -31 -10Z" fill="url(#clothG)" stroke="#A8906C" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M-30 -16 Q0 -34 30 -16" fill="none" stroke="#9C7656" stroke-width="6" stroke-linecap="round"/>
+            <g id="shepEyesOpen"><circle cx="-10" cy="0" r="3.8" fill="#3B2A20"/><circle cx="10" cy="0" r="3.8" fill="#3B2A20"/><circle cx="-8.8" cy="-1.3" r="1.3" fill="#fff"/><circle cx="11.2" cy="-1.3" r="1.3" fill="#fff"/></g>
+            <g id="shepEyesHappy" fill="none" stroke="#3B2A20" stroke-width="2.8" stroke-linecap="round" opacity="0"><path d="M-15 1 Q-10 -5 -5 1"/><path d="M5 1 Q10 -5 15 1"/></g>
+            <path d="M-16 -8 Q-10 -11 -5 -8 M5 -8 Q10 -11 16 -8" fill="none" stroke="#6B4A35" stroke-width="2.4" stroke-linecap="round"/>
+            <ellipse cx="-17" cy="9" rx="6" ry="4" fill="url(#blushG)"/>
+            <ellipse cx="17" cy="9" rx="6" ry="4" fill="url(#blushG)"/>
+            <path d="M-8 13 Q0 19 8 13" fill="none" stroke="#3B2A20" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+        </g>
+      </g>
+      <!-- lamb -->
+      <g id="lambShadow"><ellipse cx="0" cy="0" rx="92" ry="15" fill="url(#shadowG)"/><ellipse id="lambContact" cx="8" cy="0" rx="62" ry="6" fill="url(#contactG)"/></g>
+      <g id="lamb">
+        <g id="lambInner">
+          <g id="legBL" transform="translate(-42 -52)"><rect x="-8" y="0" width="16" height="54" rx="8" fill="url(#legBackG)"/><rect x="-8" y="0" width="16" height="54" rx="8" fill="url(#legAO)"/><rect x="-8" y="45" width="16" height="9" rx="4.5" fill="#B9A796"/></g>
+          <g id="legFR" transform="translate(34 -52)"><rect x="-8" y="0" width="16" height="54" rx="8" fill="url(#legBackG)"/><rect x="-8" y="0" width="16" height="54" rx="8" fill="url(#legAO)"/><rect x="-8" y="45" width="16" height="9" rx="4.5" fill="#B9A796"/></g>
+          <g id="legBR" transform="translate(-24 -50)"><rect x="-8.5" y="0" width="17" height="52" rx="8.5" fill="url(#legG)"/><rect x="-8.5" y="0" width="17" height="52" rx="8.5" fill="url(#legAO)"/><rect x="-8.5" y="43" width="17" height="9" rx="4.5" fill="#C8B6A5"/></g>
+          <g id="legFL" transform="translate(50 -50)"><rect x="-8.5" y="0" width="17" height="52" rx="8.5" fill="url(#legG)"/><rect x="-8.5" y="0" width="17" height="52" rx="8.5" fill="url(#legAO)"/><rect x="-8.5" y="43" width="17" height="9" rx="4.5" fill="#C8B6A5"/></g>
+          <g id="tail" transform="translate(-84 -98)"></g>
+          <g id="fleece"></g>
+          <g id="fleeceShade" clip-path="url(#fleeceClip)">
+            <rect x="-96" y="-150" width="200" height="136" fill="url(#bodyShade)"/>
+            <rect id="bodySideR" x="-96" y="-150" width="200" height="136" fill="url(#bodySide)"/>
+          </g>
+          <ellipse id="headAO" cx="60" cy="-98" rx="40" ry="26" fill="url(#aoG)"/>
+          <g id="lambHead" transform="translate(80 -132) scale(1.3)">
+            <g transform="translate(-29 -7)"><g id="earL"><ellipse cx="-20" cy="0" rx="26" ry="13" fill="#F8F3EB"/><ellipse cx="-22" cy="1" rx="18" ry="8" fill="url(#earInG)"/></g></g>
+            <g transform="translate(29 -7)"><g id="earR"><ellipse cx="20" cy="0" rx="26" ry="13" fill="#F8F3EB"/><ellipse cx="22" cy="1" rx="18" ry="8" fill="url(#earInG)"/></g></g>
+            <ellipse cx="0" cy="1" rx="34" ry="31" fill="url(#faceG)"/>
+            <ellipse cx="0" cy="16" rx="19" ry="12" fill="#FFFFFF" opacity="0.7"/>
+            <g id="tuft"></g>
+            <g id="lambEyesOpen">
+              <ellipse cx="-13" cy="1" rx="8.5" ry="10" fill="url(#irisG)"/>
+              <ellipse cx="-13" cy="2" rx="4.6" ry="5.6" fill="#0F1D1D"/>
+              <circle cx="-10" cy="-2.5" r="2.8" fill="#fff"/><circle cx="-15.5" cy="5.5" r="1.3" fill="#fff" opacity="0.85"/>
+              <path d="M-22.5 -3 Q-13 -12.5 -4 -4" fill="none" stroke="#2C221E" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M-21.5 -5 l-5 -3.5 M-22.5 -2 l-6 -1" fill="none" stroke="#2C221E" stroke-width="2" stroke-linecap="round"/>
+              <ellipse cx="13" cy="1" rx="8.5" ry="10" fill="url(#irisG)"/>
+              <ellipse cx="13" cy="2" rx="4.6" ry="5.6" fill="#0F1D1D"/>
+              <circle cx="16" cy="-2.5" r="2.8" fill="#fff"/><circle cx="10.5" cy="5.5" r="1.3" fill="#fff" opacity="0.85"/>
+              <path d="M4 -4 Q13 -12.5 22.5 -3" fill="none" stroke="#2C221E" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M21.5 -5 l5 -3.5 M22.5 -2 l6 -1" fill="none" stroke="#2C221E" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <g id="lambEyesHappy" fill="none" stroke="#2C221E" stroke-width="2.8" stroke-linecap="round" opacity="0">
+              <path d="M-21 3 Q-13 -6 -5 3"/><path d="M-21 3 l-5 -2"/>
+              <path d="M5 3 Q13 -6 21 3"/><path d="M21 3 l5 -2"/>
+            </g>
+            <path id="browL" d="" fill="none" stroke="#D7C6B3" stroke-width="2.6" stroke-linecap="round"/>
+            <path id="browR" d="" fill="none" stroke="#D7C6B3" stroke-width="2.6" stroke-linecap="round"/>
+            <ellipse id="lcheekL" cx="-22" cy="13" rx="9" ry="6" fill="url(#blushG)"/>
+            <ellipse id="lcheekR" cx="22" cy="13" rx="9" ry="6" fill="url(#blushG)"/>
+            <path d="M-5.5 8 Q0 5.5 5.5 8 Q6 11 0 14 Q-6 11 -5.5 8Z" fill="#EC979E"/>
+            <ellipse cx="-1.5" cy="8.3" rx="2.2" ry="1.1" fill="#FFD5D8"/>
+            <g transform="translate(0 19)"><path id="lmouth" d="" fill="#7A3A3E" stroke="#5A282B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></g>
+            <path id="ltear" d="M0 -7 C3 -2 6 1 6 4 A6 6 0 0 1 -6 4 C-6 1 -3 -2 0 -7Z" fill="#9FDBFF" stroke="#5B9CC4" stroke-width="1.2" opacity="0"/>
+          </g>
+        </g>
+      </g>
+      <g id="shepArms" style="display:none">
+        <path d="M-40 -186 Q-70 -128 -18 -124 L20 -128" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M-40 -186 Q-70 -128 -18 -124 L20 -128" fill="none" stroke="#E2CDAA" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M40 -186 Q66 -150 34 -142" fill="none" stroke="#8C6E52" stroke-width="25" stroke-linecap="round"/>
+        <path d="M40 -186 Q66 -150 34 -142" fill="none" stroke="#D4BB94" stroke-width="20" stroke-linecap="round"/>
+        <circle cx="26" cy="-128" r="10" fill="url(#skinG)"/>
+        <circle cx="30" cy="-142" r="10" fill="url(#skinG)"/>
+      </g>
+    </svg>
+    <svg class="layer" id="lyFront" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <g id="grassFront"></g>
+    </svg>
+    <svg class="layer" id="lyTop" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <g id="baa" opacity="0">
+        <rect x="-44" y="-26" width="88" height="40" rx="18" fill="#fff" stroke="#6B5A50" stroke-width="3"/>
+        <path d="M-8 12 L0 26 L8 12" fill="#fff" stroke="#6B5A50" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="-10" y="7" width="20" height="7" fill="#fff"/>
+        <text id="baaText" x="0" y="4" text-anchor="middle" font-family="Fredoka, ui-rounded, system-ui, sans-serif" font-weight="700" font-size="22" fill="#3A2E2A">Baa!</text>
+      </g>
+      <g id="fxFront"></g>
+    </svg>
+
+    <div class="topbar">
+      <div class="wordmark"><b>Little Lamb</b><span>sing-along game</span></div>
+      <div class="score-hud" id="flowerHud" hidden aria-label="Flowers grown"><b id="flowerNum">0</b><span class="fl">🌼</span></div>
+      <div class="top-actions">
+        <button class="pill" id="songsBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+          Songs
+        </button>
+        <button class="pill" id="gearBtn" aria-label="Grown-ups">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          <span class="lbl">Grown-ups</span>
+        </button>
+      </div>
+    </div>
+    <div class="hearts" id="hearts" aria-label="How happy the lamb is"></div>
+  </section>
+
+  <section class="lyrics" id="lyrics">
+    <div class="empty" id="emptyView">
+      <p>Pick a song, then sing loud to make the lamb run, jump, and grow flowers!</p>
+      <button class="btn primary" id="emptyPick">Pick a song</button>
+    </div>
+    <div id="songView" hidden>
+      <div class="song-meta"><b id="songTitle"></b><span id="songBook"></span></div>
+      <div class="ch-banner" id="chBanner"><span class="chip-ch" id="chChip"></span></div>
+      <div class="lyrics-stage" id="stage">
+        <div class="pop" id="pop"></div>
+        <div class="row" id="row0"></div>
+        <div class="row" id="row1"></div>
+        <div class="ball" id="ball"></div>
+        <div class="countdown" id="countdown" hidden></div>
+      </div>
+    </div>
+    <div class="result" id="resultView" hidden>
+      <h2 id="resultTitle">Wonderful singing!</h2>
+      <div class="stars" id="resultStars"></div>
+      <p id="resultScore" class="result-score"></p>
+      <p id="resultNote">The shepherd found his little lamb.</p>
+      <div class="btn-row">
+        <button class="btn small primary" id="againBtn">Sing again</button>
+        <button class="btn small" id="anotherBtn">Another song</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="controls" id="controls">
+    <button class="round" id="restartBtn" aria-label="Start the song over">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+    </button>
+    <button class="round play" id="playBtn" aria-label="Play">
+      <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>
+      <svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg>
+    </button>
+    <div class="speed">
+      <span>Slower</span>
+      <input type="range" id="speed" min="50" max="150" step="5" value="100" aria-label="Song speed">
+      <span>Faster</span>
+      <button class="speed-read" id="speedOut" aria-label="Type a speed or beats per minute"><span id="pctOut">100%</span><small id="bpmOut">100 BPM</small></button>
+    </div>
+  </section>
+</div>
+
+<!-- Songs: our set list, or the whole catalog when adding one -->
+<div class="sheet" id="pickSheet" hidden>
+  <div class="sheet-card" style="height: 88%;">
+    <div class="sheet-head"><h2 id="pickTitle">Our songs</h2><button class="x" data-close aria-label="Close">×</button></div>
+    <div class="song-list" id="mineView"></div>
+    <div class="all-view" id="allView" hidden>
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabCs" aria-selected="true">Children’s Songbook</button>
+        <button role="tab" id="tabHy" aria-selected="false">Hymns for Home and Church</button>
+      </div>
+      <input class="search" id="search" type="search" placeholder="Search by title or number" autocomplete="off">
+      <div class="song-list" id="songList"></div>
+    </div>
+    <button class="btn small" id="pickToggle" style="align-self:center">+ Add a song</button>
+  </div>
+</div>
+
+<!-- Song setup: words, piano MP3, tap the lines -->
+<div class="sheet" id="setupSheet" hidden>
+  <div class="sheet-card" style="height: 94%;">
+    <div class="sheet-head"><h2 id="setupTitle">Song setup</h2><button class="x" data-close aria-label="Close">×</button></div>
+    <div class="steps">
+      <a class="btn small" id="setupLink" href="#" target="_blank" rel="noopener">Open the song on ChurchofJesusChrist.org</a>
+      <div class="step">
+        <h3>1. Words</h3>
+        <p>On the song’s page, tap <b>Lyrics Only</b>, copy the words, and paste them here. Each line here is one line on the screen. Leave a blank line between verses.</p>
+        <textarea id="wordsText" placeholder="Paste the words here"></textarea>
+      </div>
+      <div class="step">
+        <h3>2. Piano <span class="opt">(optional)</span></h3>
+        <p>No pianist? On the song’s page, tap <b>Download</b> and save the <b>Accompaniment</b> MP3, then choose it here.</p>
+        <div class="btn-row left">
+          <button class="btn small" id="accChoose">Choose the Accompaniment MP3</button>
+          <button class="btn small" id="accRemove" hidden>Remove it</button>
+        </div>
+        <input type="file" id="accFile" accept="audio/*,.mp3" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+        <p class="status" id="accStatus"></p>
+      </div>
+      <div class="step">
+        <h3>3. Timing</h3>
+        <p>Tap once as each line starts, so the ball and the game know when to go. Takes as long as the song.</p>
+        <div class="btn-row left"><button class="btn small" id="tapOpen">Tap the lines</button></div>
+        <p class="status" id="tapStatus"></p>
+      </div>
+      <p class="error" id="setupMsg" hidden></p>
+      <div class="btn-row left">
+        <button class="btn primary" id="setupDone">Save and sing</button>
+        <button class="btn small" id="setupDelete" hidden>Remove this song</button>
+      </div>
+      <p class="note">Everything stays on this device. Nothing is uploaded.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Tap the lines -->
+<div class="sheet" id="tapSheet" hidden>
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Tap the lines</h2><button class="x" data-close aria-label="Close">×</button></div>
+    <p class="note" id="tapHelp"></p>
+    <div class="tap-stage">
+      <div class="tap-now" id="tapNow"></div>
+      <div class="tap-next" id="tapNext"></div>
+      <div class="tap-progress" id="tapProgress"></div>
+    </div>
+    <button class="tap-btn" id="tapBtn">Tap</button>
+    <div class="btn-row">
+      <button class="btn small" id="tapRestart">Start over</button>
+      <button class="btn small primary" id="tapSave" disabled>Save timing</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="speedSheet" hidden>
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Song speed</h2><button class="x" data-close aria-label="Close">×</button></div>
+    <div class="steps">
+      <p class="note">Type whichever you like. The other one updates to match.</p>
+      <div class="speed-inputs">
+        <label>Speed<span class="num"><input type="number" id="pctIn" inputmode="decimal" min="25" max="200" step="1">%</span></label>
+        <label>Beats per minute<span class="num"><input type="number" id="bpmIn" inputmode="decimal" min="20" max="300" step="1">BPM</span></label>
+      </div>
+      <p class="note" id="speedBase"></p>
+      <p class="error" id="speedMsg" hidden></p>
+      <div class="btn-row left">
+        <button class="btn small primary" data-close>Done</button>
+        <button class="btn small" id="speedReset">Back to normal speed</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Grown-ups -->
+<div class="sheet" id="panelSheet" hidden>
+  <div class="sheet-card" style="max-height: 92%;">
+    <div class="sheet-head"><h2>Grown-ups</h2><button class="x" data-close aria-label="Close">×</button></div>
+    <div class="steps">
+      <div class="step" id="songTools" hidden>
+        <h3 id="toolsTitle">This song</h3>
+        <label class="check" id="accRow" hidden><input type="checkbox" id="playAcc"> Play the piano MP3 with the song</label>
+        <p class="note" id="accNote" hidden></p>
+        <div class="nudge" id="nudgeRow" hidden>
+          <span>Ball timing</span>
+          <button class="btn small" id="nudgeEarly">Earlier</button>
+          <b id="nudgeVal">As tapped</b>
+          <button class="btn small" id="nudgeLate">Later</button>
+        </div>
+        <div class="btn-row left"><button class="btn small" id="setupBtn">Song setup</button></div>
+      </div>
+      <div class="btn-row left"><button class="btn small primary" id="addSongBtn">+ Add a song</button></div>
+      <hr class="soft">
+      <label class="check"><input type="checkbox" id="chOn"> Line challenges: surprise ways to sing some lines</label>
+      <div class="step" id="chOpts">
+        <div class="seg" role="radiogroup" aria-label="How often">
+          <label><input type="radio" name="chFreq" value="some">A few lines</label>
+          <label><input type="radio" name="chFreq" value="half">About half</label>
+          <label><input type="radio" name="chFreq" value="all">Every line</label>
+        </div>
+        <p class="note">The lamb listens for these:</p>
+        <div class="ch-list" id="chMeasured"></div>
+        <p class="note">Just for fun (the lamb listens for singing):</p>
+        <div class="ch-list" id="chFun"></div>
+        <p class="note">You get a new surprise mix every time you sing. The first line never has one.</p>
+      </div>
+      <hr class="soft">
+      <div class="field">
+        <label for="sens">How loud do the kids need to be?</label>
+        <input type="range" id="sens" min="1" max="10" step="1" value="5">
+        <div class="scale-labels"><span>Big voices</span><span>Tiny voices</span></div>
+      </div>
+      <div class="field">
+        <label>What the lamb hears right now</label>
+        <div class="meter"><i id="meterFill"></i></div>
+      </div>
+      <p class="note">During the song’s introduction, the lamb listens to the room (and the piano) so it can tell when the kids join in. If the piano plays from this phone, keep the volume moderate, or play it from a speaker a few steps away.</p>
+      <label class="check" id="tiltRow"><input type="checkbox" id="tiltOn"> Tilt the phone to peek around the meadow</label>
+      <hr class="soft">
+      <div class="step">
+        <h3>Move songs to another device</h3>
+        <p class="note">Copies the words and timing. Piano MP3s stay on this device, so choose them again on the other one.</p>
+        <div class="btn-row left">
+          <button class="btn small" id="copySongs">Copy my songs</button>
+          <button class="btn small" id="showImport">Paste songs</button>
+        </div>
+        <div id="importBox" hidden class="step">
+          <textarea id="importText" style="min-height: 120px" placeholder="Paste the copied songs here"></textarea>
+          <button class="btn small primary" id="doImport" style="align-self:flex-start">Add these songs</button>
+        </div>
+        <p class="note" id="moveMsg" hidden></p>
+      </div>
+      <hr class="soft">
+      <div class="btn-row left"><button class="btn small" id="fsBtn">Full screen</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Start -->
+<div class="start" id="start">
+  <div class="start-card">
+    <h1>Little Lamb Sing-Along</h1>
+    <p>Sing together and the little lamb runs, jumps, and grows flowers for every line. At the end of the song, the shepherd comes for his lamb.</p>
+    <button class="btn primary big" id="startBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg>
+      Let’s sing!
+    </button>
+    <p style="font-size:14px">The lamb uses the microphone to hear you. Nothing is recorded or saved.</p>
+    <div class="error" id="err" hidden></div>
+    <button class="link" id="practiceBtn">Try without a microphone</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  // ================= Song lists (titles and links only; words are added by the user) =================
+  const CS_RAW = `2. I Am a Child of God|i-am-a-child-of-god-wolford
+4. I Lived in Heaven|i-lived-in-heaven
+5. I Know My Father Lives|i-know-my-father-lives-nibley
+6. Thanks to Thee|thanks-to-thee
+7. I Thank Thee, Dear Father|i-thank-thee-dear-father
+8. Father, We Thank Thee for the Night|father-we-thank-thee-for-the-night
+9. Can a Little Child like Me?|can-a-little-child-like-me
+10. Thank Thee for Everything|thank-thee-for-everything
+11. I’m Thankful to Be Me|im-thankful-to-be-me
+12. A Child’s Prayer|a-childs-prayer
+14. I Pray in Faith|i-pray-in-faith
+15. If with All Your Hearts|if-with-all-your-hearts
+16. Children All Over the World|children-all-over-the-world
+18. I Need My Heavenly Father|i-need-my-heavenly-father
+19. Heavenly Father, Now I Pray|heavenly-father-now-i-pray
+20a. A Song of Thanks|a-song-of-thanks
+20b. Thanks to Our Father|thanks-to-our-father
+21a. For Health and Strength (Round)|for-health-and-strength
+21b. For Thy Bounteous Blessings (Round)|for-thy-bounteous-blessings
+22a. A Prayer Song|a-prayer-song
+22b. A Prayer|a-prayer
+23a. Father Up Above|father-up-above
+23b. Heavenly Father, While I Pray|heavenly-father-while-i-pray
+24. Thank Thee, Father|thank-thee-father
+25a. We Bow Our Heads|we-bow-our-heads
+25b. I Love to Pray|i-love-to-pray
+26. Reverently, Quietly|reverently-quietly
+27a. Reverence|reverence
+27b. We Are Reverent|we-are-reverent
+28a. I Want to Be Reverent|i-want-to-be-reverent
+28b. I Will Try to Be Reverent|i-will-try-to-be-reverent
+29. Father, I Will Reverent Be|father-i-will-reverent-be
+30a. This Is God’s House|this-is-gods-house
+30b. Our Chapel Is a Sacred Place|our-chapel-is-a-sacred-place
+31. Reverence Is Love|reverence-is-love
+34. He Sent His Son|he-sent-his-son
+36. Samuel Tells of the Baby Jesus|samuel-tells-of-the-baby-jesus
+37. Stars Were Gleaming|stars-were-gleaming
+38. When Joseph Went to Bethlehem|when-joseph-went-to-bethlehem
+39. Little Jesus|little-jesus
+40a. There Was Starlight on the Hillside|there-was-starlight-on-the-hillside
+40b. The Shepherd’s Carol|the-shepherds-carol
+41. Once within a Lowly Stable|once-within-a-lowly-stable
+42. Away in a Manger|away-in-a-manger-gabriel
+44. Mary’s Lullaby|marys-lullaby
+46. Who Is the Child?|who-is-the-child
+47. Sleep, Little Jesus|sleep-little-jesus
+48. Oh, Hush Thee, My Baby|oh-hush-thee-my-baby
+50. Picture a Christmas|picture-a-christmas
+51. Have a Very Merry Christmas!|have-a-very-merry-christmas
+52. The Nativity Song|the-nativity-song
+54. Christmas Bells|christmas-bells
+55. Jesus Once Was a Little Child|jesus-once-was-a-little-child
+56. I Think When I Read That Sweet Story|i-think-when-i-read-that-sweet-story
+57. Tell Me the Stories of Jesus|tell-me-the-stories-of-jesus
+58a. Little Lambs So White and Fair|little-lambs-so-white-and-fair
+58b. Jesus Is Our Loving Friend|jesus-is-our-loving-friend
+59. Jesus Loved the Little Children|jesus-loved-the-little-children
+60. Jesus Wants Me for a Sunbeam|jesus-wants-me-for-a-sunbeam
+61. Jesus Said Love Everyone|jesus-said-love-everyone
+62. Beautiful Savior|beautiful-savior
+64. Did Jesus Really Live Again?|did-jesus-really-live-again
+65. He Died That We Might Live Again|he-died-that-we-might-live-again
+66. Hosanna|hosanna
+68. Easter Hosanna|easter-hosanna
+70. Jesus Has Risen|jesus-has-risen
+71. To Think about Jesus|to-think-about-jesus
+72. The Sacrament|the-sacrament
+73a. Before I Take the Sacrament|before-i-take-the-sacrament
+73b. Help Us, O God, to Understand|help-us-o-god-to-understand
+74. I Feel My Savior’s Love|i-feel-my-saviors-love
+76. This Is My Beloved Son|this-is-my-beloved-son
+77. The Church of Jesus Christ|the-church-of-jesus-christ
+78. I’m Trying to Be like Jesus|im-trying-to-be-like-jesus
+80. Had I Been a Child|had-i-been-a-child
+82. When He Comes Again|when-he-comes-again
+86a. An Angel Came to Joseph Smith|an-angel-came-to-joseph-smith
+86b. The Golden Plates|the-golden-plates
+87. The Sacred Grove|the-sacred-grove
+88. On a Golden Springtime|on-a-golden-springtime
+89. The Priesthood Is Restored|the-priesthood-is-restored
+90. Truth from Elijah|truth-from-elijah
+92. The Hearts of the Children|the-hearts-of-the-children
+94. Family History—I Am Doing It|family-history-i-am-doing-it
+95. I Love to See the Temple|i-love-to-see-the-temple
+96. Faith|faith
+97. God’s Love|gods-love
+98. Repentance|repentance
+99. Help Me, Dear Father|help-me-dear-father
+100. Baptism|baptism
+102. When Jesus Christ Was Baptized|when-jesus-christ-was-baptized
+103. When I Am Baptized|when-i-am-baptized
+104. I Like My Birthdays|i-like-my-birthdays
+105. The Holy Ghost|the-holy-ghost
+106. The Still, Small Voice|the-still-small-voice
+107. Listen, Listen (Round)|listen-listen
+108. Seek the Lord Early|seek-the-lord-early
+109. Search, Ponder, and Pray|search-ponder-and-pray
+110. Follow the Prophet|follow-the-prophet
+112. The Commandments|the-commandments
+114. The Books in the Old Testament|the-books-in-the-old-testament
+116. The Books in the New Testament|the-books-in-the-new-testament
+118. Book of Mormon Stories|book-of-mormon-stories
+119. The Books in the Book of Mormon|the-books-in-the-book-of-mormon
+120. Nephi’s Courage|nephis-courage
+122a. The First Article of Faith|the-first-article-of-faith
+122b. The Second Article of Faith|the-second-article-of-faith
+123. The Third Article of Faith|the-third-article-of-faith
+124. The Fourth Article of Faith|the-fourth-article-of-faith
+125. The Fifth Article of Faith|the-fifth-article-of-faith
+126a. The Sixth Article of Faith|the-sixth-article-of-faith
+126b. The Seventh Article of Faith|the-seventh-article-of-faith
+127. The Eighth Article of Faith|the-eighth-article-of-faith
+128a. The Ninth Article of Faith|the-ninth-article-of-faith
+128b. The Tenth Article of Faith|the-tenth-article-of-faith
+130. The Eleventh Article of Faith|the-eleventh-article-of-faith
+131. The Twelfth Article of Faith|the-twelfth-article-of-faith
+132. The Thirteenth Article of Faith|the-thirteenth-article-of-faith
+134. Latter-day Prophets|latter-day-prophets
+135. Our Bishop|our-bishop
+136. Love One Another|love-one-another-bray
+138. Where Love Is|where-love-is
+140. I’ll Walk with You|ill-walk-with-you
+142. Every Star Is Different|every-star-is-different
+144. Shine On|shine-on
+145a. A Special Gift Is Kindness|a-special-gift-is-kindness
+145b. Kindness Begins with Me|kindness-begins-with-me
+146. Keep the Commandments|keep-the-commandments-wolford
+148. I Want to Live the Gospel|i-want-to-live-the-gospel
+149. I Believe in Being Honest|i-believe-in-being-honest
+150a. I’m Glad to Pay a Tithing|im-glad-to-pay-a-tithing
+150b. I Want to Give the Lord My Tenth|i-want-to-give-the-lord-my-tenth
+151. I Am Glad for Many Things|i-am-glad-for-many-things
+152. Hum Your Favorite Hymn|hum-your-favorite-hymn
+153. The Lord Gave Me a Temple|the-lord-gave-me-a-temple
+154. The Word of Wisdom|the-word-of-wisdom
+155. Remember the Sabbath Day|remember-the-sabbath-day
+156. The Chapel Doors|the-chapel-doors
+157. When I Go to Church|when-i-go-to-church
+158. Dare to Do Right|dare-to-do-right
+159. Stand for the Right|stand-for-the-right
+160. Choose the Right Way|choose-the-right-way
+161. I Pledge Myself to Love the Right|i-pledge-myself-to-love-the-right
+162. I Will Be Valiant|i-will-be-valiant
+163. I Am like a Star|i-am-like-a-star
+164. I Will Follow God’s Plan|i-will-follow-gods-plan
+166. A Young Man Prepared|a-young-man-prepared
+167. Go the Second Mile|go-the-second-mile
+168. I Want to Be a Missionary Now|i-want-to-be-a-missionary-now
+169. I Hope They Call Me on a Mission|i-hope-they-call-me-on-a-mission
+170. The Things I Do|the-things-i-do
+172. We’ll Bring the World His Truth|well-bring-the-world-his-truth
+174. Called to Serve|called-to-serve-1989
+176. Tell Me, Dear Lord|tell-me-dear-lord
+177. Teach Me to Walk in the Light|teach-me-to-walk-in-the-light-wolford
+178. Teacher, Do You Love Me?|teacher-do-you-love-me
+180. How Dear to God Are Little Children|how-dear-to-god-are-little-children
+182. How Will They Know?|how-will-they-know
+188. Families Can Be Together Forever|families-can-be-together-forever-1989
+189. Family Prayer|family-prayer
+190. Love Is Spoken Here|love-is-spoken-here
+192. Home|home
+193. Sing Your Way Home|sing-your-way-home
+194. The Family|the-family
+195. Family Night|family-night
+196. Saturday|saturday
+197a. A Happy Helper|a-happy-helper
+197b. Quickly I’ll Obey|quickly-ill-obey
+198a. A Happy Family|a-happy-family
+198b. When We’re Helping|when-were-helping
+199. I Have a Family Tree|i-have-a-family-tree
+200. Grandmother|grandmother
+201. When Grandpa Comes|when-grandpa-comes
+202. I Often Go Walking|i-often-go-walking
+203. My Mother Dear|my-mother-dear
+204. Mother, Tell Me the Story|mother-tell-me-the-story
+206a. Mother Dear|mother-dear
+206b. Dearest Mother, I Love You|dearest-mother-i-love-you
+207. Mother, I Love You|mother-i-love-you
+208. The Dearest Names|the-dearest-names
+209. Fathers|fathers
+210. Daddy’s Homecoming|daddys-homecoming
+211. My Dad|my-dad
+214. Pioneer Children Sang As They Walked|pioneer-children-sang-as-they-walked
+215. Pioneer Children Were Quick to Obey|pioneer-children-were-quick-to-obey
+216. Little Pioneer Children (Round)|little-pioneer-children
+217. Westward Ho!|westward-ho
+218. To Be a Pioneer|to-be-a-pioneer
+219. The Oxcart|the-oxcart
+220. The Handcart Song|the-handcart-song
+221. Covered Wagons|covered-wagons
+222. Whenever I Think about Pioneers|whenever-i-think-about-pioneers
+224. My Country|my-country
+225. My Flag, My Flag|my-flag-my-flag
+228. My Heavenly Father Loves Me|my-heavenly-father-loves-me
+229. God Is Watching Over All|god-is-watching-over-all
+230. I Think the World Is Glorious|i-think-the-world-is-glorious
+231. All Things Bright and Beautiful|all-things-bright-and-beautiful
+232. Beauty Everywhere|beauty-everywhere
+233. The World Is So Lovely|the-world-is-so-lovely
+234. Because God Loves Me|because-god-loves-me
+235. The World Is So Big|the-world-is-so-big
+236. “Give,” Said the Little Stream|give-said-the-little-stream
+237. The Prophet Said to Plant a Garden|the-prophet-said-to-plant-a-garden
+238. Springtime Is Coming|springtime-is-coming
+239. Because It’s Spring|because-its-spring
+240. In the Leafy Treetops|in-the-leafy-treetops
+241a. Birds in the Tree|birds-in-the-tree
+241b. Rain Is Falling All Around|rain-is-falling-all-around
+242. Popcorn Popping|popcorn-popping
+243. Little Seeds Lie Fast Asleep|little-seeds-lie-fast-asleep
+244. Little Purple Pansies|little-purple-pansies
+245. Oh, What Do You Do in the Summertime?|oh-what-do-you-do-in-the-summertime
+246. It’s Autumntime|its-autumntime
+247. Autumn Day|autumn-day
+248. Falling Snow|falling-snow
+249. Once There Was a Snowman|once-there-was-a-snowman
+252. Lift Up Your Voice and Sing|lift-up-your-voice-and-sing
+253a. Sing a Song (Round)|sing-a-song
+253b. Fun to Do|fun-to-do
+254a. Hello, Friends!|hello-friends
+254b. Our Door Is Always Open (Round)|our-door-is-always-open
+255. Come with Me to Primary (Round)|come-with-me-to-primary
+256. We Welcome You|we-welcome-you
+258. Our Primary Colors|our-primary-colors
+259. We’re All Together Again|were-all-together-again
+260. Hello Song|hello-song
+261. Here We Are Together|here-we-are-together
+262. Friends Are Fun|friends-are-fun
+263. We Are Different|we-are-different
+264. Happy Song|happy-song
+265. Be Happy!|be-happy
+266. If You’re Happy|if-youre-happy
+267a. Smiles|smiles
+267b. A Smile Is like the Sunshine|a-smile-is-like-the-sunshine
+268. Two Little Eyes|two-little-eyes
+269. I Have Two Ears|i-have-two-ears
+270. Two Happy Feet|two-happy-feet
+271. I Wiggle|i-wiggle
+272. I Have Two Little Hands|i-have-two-little-hands
+273. My Hands|my-hands
+274. Roll Your Hands|roll-your-hands
+275a. Head, Shoulders, Knees, and Toes|head-shoulders-knees-and-toes
+275b. To Get Quiet|to-get-quiet
+276. Do as I’m Doing|do-as-im-doing
+277. Hinges|hinges
+278. Stand Up|stand-up
+279. Oh, How We Love to Stand|oh-how-we-love-to-stand
+280. Healthy, Wealthy, and Wise (Round)|healthy-wealthy-and-wise
+281. The Wise Man and the Foolish Man|the-wise-man-and-the-foolish-man
+282. Feliz Cumpleaños|feliz-cumpleanos
+283. Your Happy Birthday|your-happy-birthday
+284a. Happy, Happy Birthday|happy-happy-birthday
+284b. Have a Very Happy Birthday!|have-a-very-happy-birthday
+285. You’ve Had a Birthday (Round)|youve-had-a-birthday`;
+
+  const HY_RAW = `1001. Come, Thou Fount of Every Blessing|come-thou-fount-of-every-blessing
+1002. When the Savior Comes Again|when-the-savior-comes-again
+1003. It Is Well with My Soul|it-is-well-with-my-soul
+1004. I Will Walk with Jesus|i-will-walk-with-jesus
+1005. His Eye Is on the Sparrow|his-eye-is-on-the-sparrow
+1006. Think a Sacred Song|think-a-sacred-song
+1007. As Bread Is Broken|as-bread-is-broken
+1008. Bread of Life, Living Water|bread-of-life-living-water
+1009. Gethsemane|gethsemane
+1010. Amazing Grace|amazing-grace
+1011. Holding Hands Around the World|holding-hands-around-the-world
+1012. Anytime, Anywhere|anytime-anywhere
+1013. God’s Gracious Love|gods-gracious-love
+1014. My Shepherd Will Supply My Need|my-shepherd-will-supply-my-need
+1015. Oh, the Deep, Deep Love of Jesus|oh-the-deep-deep-love-of-jesus
+1016. Behold the Wounds in Jesus’ Hands|behold-the-wounds-in-jesus-hands
+1017. This Is the Christ|this-is-the-christ
+1018. Come, Lord Jesus|come-lord-jesus
+1019. To Love like Thee|to-love-like-thee
+1020. Softly and Tenderly Jesus Is Calling|softly-and-tenderly-jesus-is-calling
+1021. I Know That My Savior Loves Me|i-know-that-my-savior-loves-me
+1022. Faith in Every Footstep|faith-in-every-footstep
+1023. Standing on the Promises|standing-on-the-promises
+1024. I Have Faith in the Lord Jesus Christ|i-have-faith-in-the-lord-jesus-christ
+1025. Take My Heart and Let It Be Consecrated|take-my-heart-and-let-it-be-consecrated
+1026. Holy Places|holy-places
+1027. Welcome Home|welcome-home
+1028. This Little Light of Mine|this-little-light-of-mine
+1029. I Can’t Count Them All|i-cant-count-them-all
+1030. Close as a Quiet Prayer|close-as-a-quiet-prayer
+1031. Come, Hear the Word the Lord Has Spoken|come-hear-the-word-the-lord-has-spoken
+1032. Look unto Christ|look-unto-christ
+1033. Oh, How Great Is Our Joy|oh-how-great-is-our-joy
+1034. I’m a Pioneer Too|im-a-pioneer-too
+1035. As I Keep the Sabbath Day|as-i-keep-the-sabbath-day
+1036. Read the Book of Mormon and Pray|read-the-book-of-mormon-and-pray
+1037. I’m Gonna Live So God Can Use Me|im-gonna-live-so-god-can-use-me
+1038. The Lord’s My Shepherd|the-lords-my-shepherd
+1039. Because|because
+1040. His Voice as the Sound|his-voice-as-the-sound
+1041. O Lord, Who Gave Thy Life for Me|o-lord-who-gave-thy-life-for-me
+1042. Thou Gracious God, Whose Mercy Lends|thou-gracious-god-whose-mercy-lends
+1043. Help Us Remember|help-us-remember
+1044. How Did the Savior Minister?|how-did-the-savior-minister
+1045. Jesus Is the Way|jesus-is-the-way
+1046. Can You Count the Stars in Heaven?|can-you-count-the-stars-in-heaven
+1047. He Cares for Me|he-cares-for-me
+1048. Our Prayer to Thee|our-prayer-to-thee
+1049. Joseph Prayed in Faith|joseph-prayed-in-faith
+1050. Stand by Me|stand-by-me
+1051. This Day Is a Good Day, Lord|this-day-is-a-good-day-lord
+1052. Joyfully Bound|joyfully-bound
+1053. My Covenants|my-covenants
+1054. When I Am Baptized|when-i-am-baptized
+1055. The Power of the Holy Ghost|the-power-of-the-holy-ghost
+1056. Elijah and the Still, Small Voice|elijah-and-the-still-small-voice
+1057. Jesus Is My Shepherd|jesus-is-my-shepherd
+1058. My Song in the Night|my-song-in-the-night
+1059. This Is My Father’s World|this-is-my-fathers-world
+1060. Build an Ark|build-an-ark
+1061. Love Will Bless Our Home|love-will-bless-our-home
+1062. Lord, Accept Our Humble Fast|lord-accept-our-humble-fast
+1063. Peace, Peace, Be Still|peace-peace-be-still
+1064. Great Is Thy Faithfulness|great-is-thy-faithfulness
+1065. Isaiah Said|isaiah-said
+1066. Fight the Good Fight|fight-the-good-fight
+1067. It’s Joyful to Live the Gospel|its-joyful-to-live-the-gospel
+1068. To God Be the Glory|to-god-be-the-glory
+1069. Speak to Us, Lord|speak-to-us-lord
+1070. The Miracle|the-miracle
+1071. What God Calls Us To|what-god-calls-us-to
+1072. When I Survey the Wondrous Cross|when-i-survey-the-wondrous-cross
+1073. Be Thou My Vision|be-thou-my-vision
+1074. Our Savior Brings Us Joy|our-savior-brings-us-joy
+1075. Jesus Is the Strength of Youth|jesus-is-the-strength-of-youth
+1076. How I Love the House of God|how-i-love-the-house-of-god
+1077. God’s Armor|gods-armor
+1078. Seek Peace|seek-peace
+1201. Hail the Day That Sees Him Rise|hail-the-day-that-sees-him-rise
+1202. He Is Born, the Divine Christ Child|he-is-born-the-divine-christ-child
+1203. What Child Is This?|what-child-is-this
+1204. Star Bright|star-bright
+1205. Let Easter Anthems Ring|let-easter-anthems-ring
+1206. Were You There?|were-you-there
+1207. Still, Still, Still|still-still-still
+1208. Go Tell It on the Mountain|go-tell-it-on-the-mountain
+1209. Little Baby in a Manger|little-baby-in-a-manger
+1210. Long Ago, Within a Garden|long-ago-within-a-garden
+1211. O Come, O Come, Emmanuel|o-come-o-come-emmanuel
+1212. A Quiet Night|a-quiet-night`;
+
+  const BOOKS = { cs: "Children’s Songbook", hy: "Hymns for Home and Church" };
+  function parseList(raw, book) {
+    return raw.trim().split("\n").map((l) => {
+      const m = l.match(/^(\S+?)\.\s(.*)\|([^|]+)$/);
+      return { book, num: m[1], title: m[2], slug: m[3], id: book + ":" + m[3] };
+    });
+  }
+  const SONGS = { cs: parseList(CS_RAW, "cs"), hy: parseList(HY_RAW, "hy") };
+  const SONG_BY_ID = {};
+  SONGS.cs.concat(SONGS.hy).forEach((s) => { SONG_BY_ID[s.id] = s; });
+  const songUrl = (s) => "https://www.churchofjesuschrist.org/media/music/songs/" + s.slug + "?lang=eng";
+
+  // ================= Helpers =================
+  const $ = (s) => document.querySelector(s);
+  const NS = "http://www.w3.org/2000/svg";
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => { const A = hexRgb(a), B = hexRgb(b); return "rgb(" + A.map((v, i) => Math.round(lerp(v, B[i], t))).join(",") + ")"; };
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
+  // ================= Storage =================
+  // One entry per song id: { text, speed, lines: [ms each line starts], end: ms singing ends, shift: ms,
+  //   timedWithAudio, hasAcc, accName, playAcc, best }. Words and timing stay in this browser only.
+  const STORE_KEY = "sing-songs-v1";
+  let store = {};
+  try { store = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch (e) { store = {}; }
+  function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); return true; } catch (e) { return false; } }
+  const pref = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
+  const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  // words already pasted into the older Lamb page on this device, offered when setting up the same song here
+  function lambWords(id) { try { const o = JSON.parse(localStorage.getItem("lamb-songs-v1") || "{}"); return o && o[id] && typeof o[id].text === "string" ? o[id].text : ""; } catch (e) { return ""; } }
+  const sorted = (a) => a.slice().sort((x, y) => x - y);
+  const median = (a) => (a.length ? sorted(a)[Math.floor(a.length / 2)] : 0);
+  const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+
+  // ================= Words & timing =================
+  function sylCount(word) {
+    let w = word.toLowerCase().replace(/[^a-z]/g, "");
+    if (!w) return 1;
+    if (w.length <= 3) return 1;
+    w = w.replace(/(?:[^laeiouy]es|[^laeiouy]ed|[^laeiouy]e)$/, "").replace(/^y/, "");
+    const m = w.match(/[aeiouy]{1,2}/g);
+    return clamp(m ? m.length : 1, 1, 6);
+  }
+  function parseLyrics(text) {
+    const lines = [];
+    let verseBreak = false;
+    String(text || "").replace(/\r/g, "").split("\n").forEach((raw) => {
+      let line = raw.replace(/ /g, " ").trim();
+      if (!line) { verseBreak = true; return; }
+      line = line.replace(/^\d+\.\s*/, "");
+      if (/^(chorus|refrain|verse \d+)\s*:?$/i.test(line) || !line) { verseBreak = true; return; }
+      const words = line.split(/\s+/).filter(Boolean).map((w) => ({ text: w, syl: w.split(/[-–—]/).filter(Boolean).reduce((a, p) => a + sylCount(p), 0) || 1 }));
+      if (!words.length) return;
+      lines.push({ words, verseStart: verseBreak && lines.length > 0 });
+      verseBreak = false;
+    });
+    return lines;
+  }
+  const BEAT = 0.6; // seconds per syllable at 100% speed, before the lines are tapped
+  // One tap per line. Inside a line the syllables are spaced evenly, with the last one held a
+  // little longer and a short breath before the next line. A long gap (a piano interlude) is left
+  // as a pause instead of stretching the words across it.
+  function buildTimeline(entry) {
+    const lines = parseLyrics(entry.text);
+    const nSyl = (ln) => ln.words.reduce((a, w) => a + w.syl, 0);
+    const tapped = Array.isArray(entry.lines) && entry.lines.length === lines.length && lines.length > 0 && entry.end > 0;
+    let starts = [], end = 0;
+    if (tapped) {
+      const sh = (entry.shift || 0) / 1000;
+      starts = entry.lines.map((ms) => ms / 1000 + sh); end = entry.end / 1000 + sh;
+    } else {
+      let t = 0;
+      lines.forEach((ln, i) => { if (ln.verseStart) t += BEAT * 2; starts.push(t); t += (nSyl(ln) + (i < lines.length - 1 ? 1 : 0)) * BEAT; });
+      end = t;
+    }
+    const units = lines.map((ln, i) => ((i + 1 < lines.length ? starts[i + 1] : end) - starts[i]) / (nSyl(ln) + (i + 1 < lines.length ? 2 : 1)));
+    const med = tapped ? Math.max(0.12, median(units)) : BEAT;
+    let beat = med;
+    if (tapped) { while (beat < 0.43) beat *= 2; while (beat > 1.0) beat /= 2; }
+    const words = [];
+    lines.forEach((ln, li) => {
+      const u = tapped ? clamp(units[li], 0.08, med * 1.8) : BEAT;
+      const next = li + 1 < lines.length ? starts[li + 1] : end;
+      ln.start = starts[li]; ln.unit = u; ln.nSyl = nSyl(ln);
+      let t = starts[li];
+      ln.words.forEach((w, wi) => { words.push({ text: w.text, syl: w.syl, line: li, first: wi === 0, last: wi === ln.words.length - 1, start: t }); t += w.syl * u; });
+      ln.sungEnd = Math.min(t + u, Math.max(next, ln.start + 0.2));
+    });
+    return { lines, words, end, beat, tapped, ch: lines.map(() => null) };
+  }
+
+  // ================= Microphone & loudness =================
+  let mode = "none"; // none | mic | practice
+  let stream = null, actx = null, analyser = null, buf = null;
+  let level = 0, mood = 0.35, practiceHeld = false, dbOverride = null;
+  const sensEl = $("#sens");
+  sensEl.value = pref("sing-sens", "5");
+  sensEl.addEventListener("input", () => setPref("sing-sens", sensEl.value));
+  const sensShift = () => (Number(sensEl.value) - 5);
+  // how loud the room is right now, in decibels
+  function micDb() {
+    if (dbOverride !== null) return dbOverride;
+    if (mode === "practice") return practiceHeld ? -20 : -56;
+    if (!analyser) return -90;
+    analyser.getFloatTimeDomainData(buf);
+    let sum = 0;
+    for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+    return 10 * Math.log10(sum / buf.length + 1e-12);
+  }
+  // 0..1 for the lamb. Once the song has heard the room (and piano) in its introduction,
+  // loudness counts from there, so the piano alone doesn't make the lamb run.
+  function levelFrom(db) {
+    const s = sensShift(), absFloor = -48 - s * 3.2;
+    if (current && SC.baseDb !== null && (phase === "playing" || phase === "paused")) {
+      const rel = SC.baseDb + 3 - s * 0.8;
+      if (rel > absFloor) return clamp((db - rel) / 18);
+    }
+    return clamp((db - absFloor) / 34);
+  }
+  const errEl = $("#err");
+  async function startMic() {
+    errEl.hidden = true;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      errEl.textContent = "This browser won't share the microphone with this page. Try Safari or Chrome, or tap \"Try without a microphone\".";
+      errEl.hidden = false; return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") await actx.resume();
+      const src = actx.createMediaStreamSource(stream);
+      analyser = actx.createAnalyser(); analyser.fftSize = 2048;
+      buf = new Float32Array(analyser.fftSize);
+      src.connect(analyser);
+      begin("mic");
+    } catch (e) {
+      const n = e && e.name;
+      errEl.textContent = n === "NotAllowedError" ? "The lamb can't hear you yet. Allow the microphone (look near the address bar or in your browser settings), then tap the button again."
+        : n === "NotFoundError" ? "No microphone was found. Tap \"Try without a microphone\" instead."
+        : "The microphone didn't start (" + (n || "unknown error") + "). Try reloading the page.";
+      errEl.hidden = false;
+    }
+  }
+  function begin(m) {
+    mode = m;
+    $("#start").hidden = true;
+    if (m === "practice") toast("Practice mode: hold the spacebar, or press and hold the meadow, to sing.");
+    const last = pref("sing-last", "");
+    if (last && isReady(last)) loadSong(last); else openPicker();
+  }
+  $("#startBtn").addEventListener("click", startMic);
+  $("#practiceBtn").addEventListener("click", () => begin("practice"));
+  const holdDown = (e) => { if (mode === "practice" && e.target.closest("#sceneWrap") && !e.target.closest("button")) practiceHeld = true; };
+  const holdUp = () => { practiceHeld = false; };
+  window.addEventListener("pointerdown", holdDown);
+  window.addEventListener("pointerup", holdUp);
+  window.addEventListener("pointercancel", holdUp);
+
+  // ================= Sheets =================
+  function openSheet(id) { document.getElementById(id).hidden = false; }
+  function closeSheet(id) { document.getElementById(id).hidden = true; if (id === "tapSheet") tapCancel(); }
+  document.querySelectorAll(".sheet").forEach((sh) => {
+    sh.addEventListener("click", (e) => { if (e.target === sh || e.target.closest("[data-close]")) closeSheet(sh.id); });
+  });
+
+  // ---- Songs: our set list for the kids, the whole catalog for adding one ----
+  const isReady = (id) => !!(store[id] && SONG_BY_ID[id] && parseLyrics(store[id].text).length);
+  let pickBook = pref("sing-book", "cs"), pickMode = "mine";
+  const listEl = $("#songList"), searchEl = $("#search"), mineEl = $("#mineView");
+  function songItem(s, chipText, chipCls, onClick) {
+    const b = document.createElement("button"); b.className = "song-item";
+    const n = document.createElement("span"); n.className = "num"; n.textContent = s.num;
+    const t = document.createElement("span"); t.className = "t"; t.textContent = s.title;
+    const c = document.createElement("span"); if (chipText) { c.className = "chip " + chipCls; c.textContent = chipText; }
+    b.append(n, t, c);
+    b.addEventListener("click", onClick);
+    return b;
+  }
+  function renderPick() {
+    const mine = pickMode === "mine";
+    $("#pickTitle").textContent = mine ? "Our songs" : "Add a song";
+    $("#mineView").hidden = !mine; $("#allView").hidden = mine;
+    $("#pickToggle").textContent = mine ? "+ Add a song" : "← Back to our songs";
+    if (!mine) { renderList(); return; }
+    mineEl.textContent = "";
+    const ids = Object.keys(store).filter(isReady).sort((a, b) => SONG_BY_ID[a].title.localeCompare(SONG_BY_ID[b].title));
+    if (!ids.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "No songs yet. Tap “Add a song” to set one up."; mineEl.appendChild(p); }
+    ids.forEach((id) => {
+      const e = store[id], timed = Array.isArray(e.lines);
+      const chip = e.hasAcc && e.timedWithAudio ? "With piano" : timed ? "Ready" : "Steady beat";
+      mineEl.appendChild(songItem(SONG_BY_ID[id], chip, timed ? "ready" : "add", () => { closeSheet("pickSheet"); loadSong(id); }));
+    });
+  }
+  function renderList() {
+    $("#tabCs").setAttribute("aria-selected", String(pickBook === "cs"));
+    $("#tabHy").setAttribute("aria-selected", String(pickBook === "hy"));
+    const q = searchEl.value.trim().toLowerCase();
+    const match = (s) => !q || s.title.toLowerCase().includes(q) || s.num.toLowerCase().startsWith(q);
+    listEl.textContent = "";
+    SONGS[pickBook].filter(match).forEach((s) => {
+      const have = isReady(s.id);
+      listEl.appendChild(songItem(s, have ? "Added" : "Set up", have ? "ready" : "add", () => { closeSheet("pickSheet"); openSetup(s.id); }));
+    });
+    if (!listEl.children.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "No songs match that search."; listEl.appendChild(p); }
+  }
+  function openPicker(m) {
+    pickMode = m || (Object.keys(store).some(isReady) ? "mine" : "all");
+    renderPick(); openSheet("pickSheet");
+    listEl.scrollTop = 0; mineEl.scrollTop = 0;
+  }
+  $("#pickToggle").addEventListener("click", () => { pickMode = pickMode === "mine" ? "all" : "mine"; renderPick(); });
+  $("#tabCs").addEventListener("click", () => { pickBook = "cs"; setPref("sing-book", "cs"); renderList(); });
+  $("#tabHy").addEventListener("click", () => { pickBook = "hy"; setPref("sing-book", "hy"); renderList(); });
+  searchEl.addEventListener("input", renderList);
+  $("#songsBtn").addEventListener("click", () => openPicker());
+  $("#emptyPick").addEventListener("click", () => openPicker());
+  $("#anotherBtn").addEventListener("click", () => { releaseLamb(); openPicker("mine"); });
+
+  // ---- Song setup: 1. words, 2. piano MP3 (optional), 3. tap the lines ----
+  let setupId = null;
+  const isTapped = (e) => !!(e && Array.isArray(e.lines) && e.end > 0 && e.lines.length === parseLyrics(e.text).length);
+  function openSetup(id) {
+    setupId = id;
+    const s = SONG_BY_ID[id], e = store[id];
+    $("#setupTitle").textContent = s.num + ". " + s.title;
+    $("#setupLink").href = songUrl(s);
+    $("#wordsText").value = e ? e.text || "" : lambWords(id);
+    $("#setupMsg").hidden = true;
+    renderSetup();
+    closeSheet("panelSheet"); openSheet("setupSheet");
+  }
+  function renderSetup() {
+    const e = store[setupId] || {};
+    $("#setupDelete").hidden = !store[setupId];
+    $("#accStatus").textContent = e.hasAcc ? "✓ " + (e.accName || "The Accompaniment MP3") + " is saved on this device." : "None yet. That’s fine if you have a pianist.";
+    $("#accStatus").classList.remove("todo");
+    $("#accRemove").hidden = !e.hasAcc;
+    $("#accChoose").textContent = e.hasAcc ? "Choose a different MP3" : "Choose the Accompaniment MP3";
+    const tapped = isTapped(e), ts = $("#tapStatus");
+    ts.textContent = !tapped ? "Not yet. Until you tap, the ball uses a steady beat."
+      : e.timedWithAudio && e.hasAcc ? "✓ Tapped with the piano. The piano will play along."
+      : e.hasAcc ? "Tapped without the piano. Tap again with the piano playing so it can play along."
+      : "✓ Tapped.";
+    ts.classList.toggle("todo", !tapped || (e.hasAcc && !e.timedWithAudio));
+    $("#tapOpen").textContent = tapped ? "Tap the lines again" : "Tap the lines";
+  }
+  function saveSetupWords() {
+    const text = $("#wordsText").value, lines = parseLyrics(text), msg = $("#setupMsg");
+    if (!lines.length) { msg.textContent = "Paste the song’s words first (step 1)."; msg.hidden = false; return false; }
+    msg.hidden = true;
+    const prev = store[setupId] || {};
+    const e = Object.assign({}, prev, { text });
+    // fixing a typo keeps the timing; adding or removing lines needs tapping again
+    if (Array.isArray(prev.lines) && prev.lines.length !== lines.length) { delete e.lines; delete e.end; delete e.shift; e.timedWithAudio = false; }
+    if (!e.speed) e.speed = 100;
+    store[setupId] = e;
+    if (!saveStore()) toast("This browser won't save the words, so they'll be gone after you close the page.");
+    if (current && current.id === setupId) current.tl = buildTimeline(e);
+    return true;
+  }
+  $("#tapOpen").addEventListener("click", () => { if (saveSetupWords()) openTap(setupId); });
+  $("#setupDone").addEventListener("click", () => { if (!saveSetupWords()) return; closeSheet("setupSheet"); loadSong(setupId); });
+  $("#setupDelete").addEventListener("click", () => {
+    if (!window.confirm("Remove this song’s words, timing and piano MP3 from this device?")) return;
+    const id = setupId;
+    delete store[id]; saveStore(); audDel(id).catch(() => {});
+    closeSheet("setupSheet");
+    if (current && current.id === id) unloadSong();
+  });
+  $("#accChoose").addEventListener("click", () => $("#accFile").click());
+  $("#accFile").addEventListener("change", async (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (!f) return;
+    const id = setupId;
+    if (!store[id]) store[id] = { text: $("#wordsText").value, speed: 100 };
+    try {
+      const data = await f.arrayBuffer();
+      await audPut(id, { data, type: f.type || "audio/mpeg", name: f.name });
+      const e = store[id];
+      // the same MP3 again (say, on a second device) keeps its timing; a different one needs tapping again
+      e.timedWithAudio = !!e.timedWithAudio && e.accName === f.name;
+      e.hasAcc = true; e.accName = f.name; if (e.playAcc === undefined) e.playAcc = true;
+      saveStore();
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (err) {}
+      if (setupId === id) renderSetup();
+      if (current && current.id === id) { loadAcc(); updateTools(); }
+    } catch (err) { toast("Couldn't keep that MP3 on this device. The phone may be out of space."); }
+  });
+  $("#accRemove").addEventListener("click", async () => {
+    const id = setupId, e = store[id];
+    if (!e) return;
+    try { await audDel(id); } catch (err) {}
+    e.hasAcc = false; delete e.accName; e.timedWithAudio = false; saveStore();
+    renderSetup();
+    if (current && current.id === id) { unloadAcc(); if (phase === "ready") resetSong(); updateTools(); }
+  });
+
+  // ---- Tap the lines ----
+  const TAP_LAG = 0.06; // people tap a moment after they mean to
+  const TP = { id: null, lines: [], taps: [], end: null, audio: null, url: null, started: false, t0: 0 };
+  async function openTap(id) {
+    tapCancel();
+    if (phase === "playing") { phase = "paused"; setPlayIcon(false); accPause(); }
+    const e = store[id];
+    TP.id = id; TP.lines = parseLyrics(e.text).map((ln) => ln.words.map((w) => w.text).join(" "));
+    TP.taps = []; TP.end = null; TP.started = false;
+    if (e.hasAcc) {
+      try {
+        const rec = await audGet(id);
+        if (rec && rec.data) { TP.url = URL.createObjectURL(new Blob([rec.data], { type: rec.type || "audio/mpeg" })); TP.audio = new Audio(TP.url); TP.audio.preload = "auto"; }
+      } catch (err) {}
+    }
+    $("#tapHelp").textContent = TP.audio
+      ? "Press Start and the piano plays from the beginning. Sing along quietly and tap the big button right as each line starts. After the last line, tap once more when the singing ends."
+      : "Sing the song at a normal pace and tap the big button right as each line starts. After the last line, tap once more when the singing ends.";
+    updateTapUi(); openSheet("tapSheet");
+  }
+  function tapCancel() {
+    if (TP.audio) TP.audio.pause();
+    if (TP.url) URL.revokeObjectURL(TP.url);
+    TP.audio = null; TP.url = null; TP.started = false;
+  }
+  function doTap() {
+    if (TP.end !== null || !TP.lines.length) return;
+    if (TP.audio && !TP.started) {
+      TP.started = true;
+      try { TP.audio.currentTime = 0; } catch (e) {}
+      const pr = TP.audio.play(); if (pr && pr.catch) pr.catch(() => {});
+      updateTapUi(); return;
+    }
+    let now;
+    if (TP.audio) now = Math.max(0, TP.audio.currentTime - TAP_LAG) * 1000;
+    else { if (!TP.taps.length) TP.t0 = performance.now(); now = performance.now() - TP.t0; }
+    now = Math.round(now);
+    if (TP.taps.length < TP.lines.length) TP.taps.push(now); else TP.end = Math.max(now, (TP.taps[TP.taps.length - 1] || 0) + 300);
+    const b = $("#tapBtn"); b.classList.add("flash"); setTimeout(() => b.classList.remove("flash"), 120);
+    updateTapUi();
+  }
+  function updateTapUi() {
+    const i = TP.taps.length, n = TP.lines.length, nowEl = $("#tapNow"), nextEl = $("#tapNext");
+    const waiting = !!TP.audio && !TP.started;
+    if (TP.end !== null) { nowEl.textContent = "All done!"; nextEl.textContent = "Save the timing, or start over to try again."; }
+    else if (waiting) { nowEl.textContent = "Ready?"; nextEl.textContent = "First line: " + (TP.lines[0] || ""); }
+    else if (i < n) { nowEl.textContent = TP.lines[i]; nextEl.textContent = i + 1 < n ? "Then: " + TP.lines[i + 1] : "That’s the last line."; }
+    else { nowEl.textContent = "Tap when the singing ends"; nextEl.textContent = ""; }
+    $("#tapProgress").textContent = TP.end !== null ? "" : waiting ? n + " lines" : i < n ? "Line " + (i + 1) + " of " + n : "";
+    $("#tapBtn").textContent = waiting ? "Start the piano" : "Tap";
+    $("#tapBtn").disabled = TP.end !== null;
+    $("#tapSave").disabled = TP.end === null;
+  }
+  $("#tapBtn").addEventListener("pointerdown", (e) => { e.preventDefault(); doTap(); });
+  $("#tapBtn").addEventListener("click", (e) => { if (e.detail === 0) doTap(); }); // keyboard
+  $("#tapRestart").addEventListener("click", () => {
+    TP.taps = []; TP.end = null;
+    if (TP.audio) { TP.audio.pause(); TP.started = false; }
+    updateTapUi();
+  });
+  $("#tapSave").addEventListener("click", () => {
+    const id = TP.id, e = store[id];
+    if (!e || TP.end === null) return;
+    e.lines = TP.taps.slice(); e.end = TP.end; e.timedWithAudio = !!TP.audio; e.shift = 0;
+    saveStore();
+    closeSheet("tapSheet");
+    if (!$("#setupSheet").hidden && setupId === id) renderSetup();
+    loadSong(id);
+    toast(e.timedWithAudio ? "Timing saved. The piano will play along with the ball." : "Timing saved. The ball will follow it now.");
+  });
+
+  // ================= Song player =================
+  let current = null;   // {id, song, tl}
+  let phase = "idle";   // idle | ready | playing | paused | ending | done
+  let songT = 0, curWord = -1;
+  const row = [$("#row0"), $("#row1")], rowLine = [-1, -1];
+  let wordEls = [];
+  const ball = $("#ball"), stageEl = $("#stage"), countEl = $("#countdown");
+  const speedEl = $("#speed"), speedOut = $("#speedOut");
+  let speedPct = 100;
+  const baseBpm = () => 60 / (current ? current.tl.beat : BEAT);
+  function setSpeed(pct, from) {
+    speedPct = clamp(Math.round(pct * 10) / 10, 25, 200);
+    if (from !== "slider") speedEl.value = clamp(Math.round(speedPct / 5) * 5, 50, 150);
+    const bpm = Math.round((baseBpm() * speedPct) / 100);
+    $("#pctOut").textContent = Math.round(speedPct) + "%";
+    $("#bpmOut").textContent = bpm + " BPM";
+    if (from !== "pct") $("#pctIn").value = Math.round(speedPct);
+    if (from !== "bpm") $("#bpmIn").value = bpm;
+    if (current && from !== "load") { store[current.id].speed = speedPct; saveStore(); }
+    if (accP.el) accP.el.playbackRate = speedPct / 100;
+  }
+  const playBtn = $("#playBtn");
+  function showView(v) {
+    $("#emptyView").hidden = v !== "empty";
+    $("#songView").hidden = v !== "song";
+    $("#resultView").hidden = v !== "result";
+  }
+  function setPlayIcon(playing) {
+    $("#playIcon").style.display = playing ? "none" : "";
+    $("#pauseIcon").style.display = playing ? "" : "none";
+    playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
+    playBtn.classList.toggle("pulse", phase === "ready");
+  }
+  function loadSong(id) {
+    releaseLamb();
+    const song = SONG_BY_ID[id], tl = buildTimeline(store[id]);
+    if (!tl.words.length) { openSetup(id); return; }
+    current = { id, song, tl };
+    setPref("sing-last", id);
+    $("#songTitle").textContent = song.title;
+    $("#songBook").textContent = BOOKS[song.book] + " " + song.num;
+    setSpeed(store[id].speed || 100, "load");
+    showView("song");
+    unloadAcc();
+    resetSong();
+    updateTools();
+    loadAcc();
+    $("#flowerHud").hidden = false;
+  }
+  function unloadSong() {
+    current = null; phase = "idle"; showView("empty"); setPlayIcon(false); unloadAcc(); updateTools();
+    playBtn.disabled = true; $("#restartBtn").disabled = true; $("#flowerHud").hidden = true;
+  }
+  function resetSong() {
+    phase = "ready"; curWord = -1;
+    const tl = current.tl;
+    songT = tl.words[0].start - 3 * tl.beat;   // three-beat count-in...
+    if (accActive()) songT = Math.min(0, songT); // ...or the piano's own introduction
+    accPause();
+    rollChallenges(); resetScore(); clearBlooms();
+    rowLine[0] = rowLine[1] = -1;
+    renderRows(0); markWords(-1);
+    bannerKey = null; updateBanner(songT);
+    playBtn.disabled = false; $("#restartBtn").disabled = false;
+    setPlayIcon(false); countEl.hidden = true;
+  }
+  function renderRows(li) {
+    const tl = current.tl, lines = tl.lines;
+    const want = [];
+    want[li % 2] = li; want[(li + 1) % 2] = li + 1;
+    let changed = false;
+    for (let r = 0; r < 2; r++) {
+      const Ln = want[r] < lines.length ? want[r] : -1;
+      if (rowLine[r] !== Ln) {
+        rowLine[r] = Ln; changed = true;
+        row[r].textContent = "";
+        if (Ln >= 0) {
+          if (chOn && tl.ch[Ln]) { const m = document.createElement("span"); m.className = "chmark"; m.textContent = tl.ch[Ln].e; row[r].appendChild(m); }
+          let gi = tl.words.findIndex((w) => w.line === Ln);
+          lines[Ln].words.forEach((w) => {
+            const sp = document.createElement("span"); sp.className = "word"; sp.textContent = w.text; sp.dataset.gi = gi;
+            row[r].appendChild(sp); row[r].appendChild(document.createTextNode(" "));
+            gi++;
+          });
+        }
+      }
+      row[r].classList.toggle("next", rowLine[r] !== li);
+    }
+    if (changed) {
+      wordEls = [];
+      row.forEach((r) => r.querySelectorAll(".word").forEach((sp) => { wordEls[Number(sp.dataset.gi)] = sp; }));
+      markWords(curWord);
+    }
+  }
+  function markWords(ci) {
+    wordEls.forEach((sp, gi) => { if (!sp) return; sp.classList.toggle("sung", gi < ci); sp.classList.toggle("on", gi === ci); });
+  }
+  function wordPos(gi, frac) {
+    const sp = wordEls[gi];
+    if (!sp) return null;
+    const sr = stageEl.getBoundingClientRect(), r = sp.getBoundingClientRect();
+    return { x: r.left - sr.left + r.width * frac, y: r.top - sr.top, w: r.width };
+  }
+  // one hop per syllable; at the end of a line the ball waits, then hops to the next line in about a beat
+  function placeBall(T) {
+    const tl = current.tl, words = tl.words;
+    let from, to, p, hopH = 26;
+    if (curWord < 0) {
+      const a = wordPos(0, 0.5 / words[0].syl);
+      if (!a) return;
+      p = phase === "ready" ? 0 : ((((T - words[0].start) / tl.beat) % 1) + 1) % 1;
+      from = to = a; ball.style.opacity = "1";
+    } else {
+      const i = curWord, w = words[i], n = w.syl, u = tl.lines[w.line].unit;
+      const nextStart = i + 1 < words.length ? words[i + 1].start : tl.end + tl.beat;
+      const local = T - w.start, k = Math.min(n - 1, Math.max(0, Math.floor(local / u)));
+      if (k < n - 1) {
+        p = clamp((local - k * u) / u);
+        from = wordPos(i, (k + 0.5) / n); to = wordPos(i, (k + 1.5) / n);
+        ball.style.opacity = "1";
+      } else {
+        const hop = Math.min(Math.max(0.05, nextStart - w.start - k * u), Math.max(u, tl.beat) * 1.1);
+        p = clamp((T - (nextStart - hop)) / hop);
+        from = wordPos(i, (n - 0.5) / n);
+        if (i + 1 < words.length) { to = wordPos(i + 1, 0.5 / words[i + 1].syl); ball.style.opacity = "1"; }
+        else { to = from ? { x: from.x + 40, y: from.y } : null; ball.style.opacity = String(1 - p); }
+      }
+      if (!from || !to) return;
+      hopH = clamp(12 + Math.abs(to.x - from.x) * 0.12 + Math.abs(to.y - from.y) * 0.25, 12, 30);
+    }
+    const x = lerp(from.x, to.x, p), y = lerp(from.y, to.y, p) - Math.sin(Math.PI * p) * hopH;
+    ball.style.transform = `translate(${(x - 12).toFixed(1)}px, ${(y - 22).toFixed(1)}px)`;
+  }
+  function updateLyrics(T) {
+    const tl = current.tl, words = tl.words;
+    let ci = curWord;
+    while (ci + 1 < words.length && words[ci + 1].start <= T) ci++;
+    const li = ci < 0 ? 0 : words[ci].line;
+    renderRows(li);
+    if (ci !== curWord) { curWord = ci; markWords(ci); }
+    if (phase === "playing" || phase === "paused") {
+      const rel = T - words[0].start;
+      if (rel < 0) {
+        const n = Math.ceil(-rel / tl.beat - 1e-6);
+        countEl.textContent = n > 3 ? "♪" : String(clamp(n, 1, 3)); countEl.hidden = false;
+      } else countEl.hidden = true;
+    }
+    placeBall(T);
+  }
+  function startPlaying() { phase = "playing"; setPlayIcon(true); accStart(); }
+  playBtn.addEventListener("click", () => {
+    if (!current) { openPicker(); return; }
+    if (phase === "ready" || phase === "paused") startPlaying();
+    else if (phase === "playing") { phase = "paused"; setPlayIcon(false); accPause(); }
+    else if (phase === "done") { releaseLamb(); resetSong(); showView("song"); startPlaying(); }
+  });
+  $("#restartBtn").addEventListener("click", () => { if (!current) return; releaseLamb(); showView("song"); resetSong(); });
+  $("#againBtn").addEventListener("click", () => { releaseLamb(); showView("song"); resetSong(); startPlaying(); });
+  speedEl.addEventListener("input", () => setSpeed(Number(speedEl.value), "slider"));
+  speedOut.addEventListener("click", () => {
+    const base = Math.round(baseBpm());
+    const src = !current ? "" : current.tl.tapped ? " (worked out from your tapped lines)" : " (the ball’s steady beat)";
+    $("#speedBase").textContent = "At 100%, this song goes about " + base + " beats per minute" + src + ".";
+    $("#speedMsg").hidden = true;
+    setSpeed(speedPct, "open");
+    openSheet("speedSheet");
+  });
+  function typedSpeed(kind) {
+    const inp = kind === "pct" ? $("#pctIn") : $("#bpmIn"), v = parseFloat(inp.value), msg = $("#speedMsg");
+    if (!isFinite(v) || v <= 0) return;
+    const pct = kind === "pct" ? v : (v / baseBpm()) * 100;
+    if (pct < 25 || pct > 200) {
+      const lo = Math.ceil(baseBpm() * 0.25), hi = Math.floor(baseBpm() * 2);
+      msg.textContent = kind === "pct" ? "Pick a speed from 25% to 200%." : "For this song, pick from " + lo + " to " + hi + " BPM.";
+      msg.hidden = false; return;
+    }
+    msg.hidden = true;
+    setSpeed(pct, kind);
+  }
+  $("#pctIn").addEventListener("input", () => typedSpeed("pct"));
+  $("#bpmIn").addEventListener("input", () => typedSpeed("bpm"));
+  ["pctIn", "bpmIn"].forEach((id) => {
+    $("#" + id).addEventListener("blur", () => setSpeed(speedPct, "open"));
+    $("#" + id).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.target.blur(); closeSheet("speedSheet"); } });
+  });
+  $("#speedReset").addEventListener("click", () => { setSpeed(100, "open"); $("#speedMsg").hidden = true; });
+  window.addEventListener("keydown", (e) => {
+    if (e.code !== "Space" || e.target.closest("textarea, input, button")) return;
+    if (!$("#tapSheet").hidden) { e.preventDefault(); if (!e.repeat) doTap(); return; }
+    if (mode === "practice") { e.preventDefault(); practiceHeld = true; }
+  });
+  window.addEventListener("keyup", (e) => { if (e.code === "Space") practiceHeld = false; });
+
+  // ================= Line challenges =================
+  // "kind" is what the lamb listens for. The "sing" ones are just for fun and score like a normal line.
+  const CHALLENGES = [
+    { id: "whisper", e: "🤫", t: "Whisper-sing, like a sleepy lamb", kind: "soft", yay: "Perfect whisper!", nope: "Even softer next time!" },
+    { id: "lion", e: "🦁", t: "Sing out big, like a lion!", kind: "loud", yay: "What a lion!", nope: "Bigger next time!" },
+    { id: "grow", e: "🌱", t: "Start tiny, grow big!", kind: "grow", yay: "You grew!", nope: "Start tinier, end bigger!" },
+    { id: "shrink", e: "🎈", t: "Start big, get tiny", kind: "shrink", yay: "So tiny at the end!", nope: "Get tinier at the end!" },
+    { id: "think", e: "🤐", t: "Sing it in your head, no sound!", kind: "silent", yay: "So quiet!", nope: "Shhh! Just in your head!" },
+    { id: "smile", e: "😁", t: "Sing with your biggest smile", kind: "sing" },
+    { id: "hands", e: "🙌", t: "Hands on your head", kind: "sing" },
+    { id: "foot", e: "🦩", t: "Stand on one foot", kind: "sing" },
+    { id: "eyes", e: "🙈", t: "Close your eyes", kind: "sing" },
+    { id: "sway", e: "🌾", t: "Sway like the grass", kind: "sing" },
+    { id: "girls", e: "👧", t: "Just the girls", kind: "sing" },
+    { id: "boys", e: "👦", t: "Just the boys", kind: "sing" },
+    { id: "grownups", e: "🧑‍🏫", t: "Only the grown-ups!", kind: "sing" },
+    { id: "robot", e: "🤖", t: "Sing like a robot", kind: "sing" },
+    { id: "opera", e: "🎭", t: "Sing like an opera star", kind: "sing" },
+  ];
+  const CH_BY_ID = {}; CHALLENGES.forEach((c) => { CH_BY_ID[c.id] = c; });
+  let chOn = pref("sing-ch", "1") === "1", chFreq = pref("sing-ch-freq", "some"), chPool = null;
+  try { chPool = JSON.parse(pref("sing-ch-pool", "null")); } catch (e) { chPool = null; }
+  if (!Array.isArray(chPool)) chPool = CHALLENGES.map((c) => c.id);
+  if (!["some", "half", "all"].includes(chFreq)) chFreq = "some";
+  CHALLENGES.forEach((c) => {
+    const lab = document.createElement("label"), box = document.createElement("input");
+    box.type = "checkbox"; box.value = c.id; box.checked = chPool.includes(c.id);
+    box.addEventListener("change", () => {
+      chPool = Array.from(document.querySelectorAll(".ch-list input:checked")).map((x) => x.value);
+      setPref("sing-ch-pool", JSON.stringify(chPool)); chChanged();
+    });
+    lab.append(box, document.createTextNode(c.e + " " + c.t));
+    $(c.kind === "sing" ? "#chFun" : "#chMeasured").appendChild(lab);
+  });
+  document.querySelectorAll('input[name="chFreq"]').forEach((r) => {
+    r.checked = r.value === chFreq;
+    r.addEventListener("change", () => { if (r.checked) { chFreq = r.value; setPref("sing-ch-freq", chFreq); chChanged(); } });
+  });
+  $("#chOn").addEventListener("change", (e) => { chOn = e.target.checked; setPref("sing-ch", chOn ? "1" : "0"); applyCh(); chChanged(); });
+  function applyCh() { $("#chOn").checked = chOn; $("#chOpts").hidden = !chOn; $("#chBanner").hidden = !chOn; }
+  function chChanged() { if (current && phase === "ready") resetSong(); }
+  // a fresh surprise mix each time: never the first line, never the same one twice in a row
+  function rollChallenges() {
+    const tl = current.tl, n = tl.lines.length;
+    tl.ch = tl.lines.map(() => null);
+    const pool = CHALLENGES.filter((c) => chPool.includes(c.id));
+    if (!chOn || !pool.length) return;
+    const minGap = { some: 3, half: 2, all: 1 }[chFreq], chance = { some: 0.4, half: 0.8, all: 1 }[chFreq];
+    let prev = null, gap = 99;
+    for (let i = 1; i < n; i++) {
+      gap++;
+      if (gap < minGap || Math.random() >= chance) continue;
+      let c = pool[(Math.random() * pool.length) | 0];
+      if (pool.length > 1) while (c === prev) c = pool[(Math.random() * pool.length) | 0];
+      tl.ch[i] = c; prev = c; gap = 0;
+    }
+  }
+  let bannerKey = null;
+  function updateBanner(T) {
+    if (!chOn || !current) return;
+    const tl = current.tl, ls = tl.lines;
+    let cur = -1;
+    for (let i = 0; i < ls.length; i++) { if (ls[i].start - 0.15 <= T) cur = i; else break; }
+    let c = null, now = false;
+    if (phase !== "ending" && phase !== "done") {
+      if (cur >= 0 && tl.ch[cur] && T <= ls[cur].sungEnd) { c = tl.ch[cur]; now = true; }
+      else if (tl.ch[cur + 1]) c = tl.ch[cur + 1];
+    }
+    const key = c ? (now ? "now:" : "next:") + c.id + ":" + (now ? cur : cur + 1) : "";
+    if (key === bannerKey) return;
+    bannerKey = key;
+    const chip = $("#chChip");
+    chip.style.visibility = c ? "visible" : "hidden";
+    if (!c) return;
+    chip.className = "chip-ch" + (now ? " now" : "");
+    chip.textContent = "";
+    const em = document.createElement("span"); em.className = "em"; em.textContent = c.e;
+    const tx = document.createElement("span"); tx.textContent = (now ? "" : "Next line: ") + c.t;
+    chip.append(em, tx);
+  }
+
+  // ================= Flowers: up to 3 for each line =================
+  // Loudness is measured as decibels above the room during the song's introduction (or count-in),
+  // so a piano playing in the room doesn't count as singing.
+  let SC = { baseDb: null, intro: [], lines: [], next: 0, flowers: 0, max: 0, refs: [] };
+  function resetScore() {
+    SC = { baseDb: null, intro: [], lines: current.tl.lines.map(() => ({ f: [], n: -1 })), next: 0, flowers: 0, max: 0, refs: [] };
+    $("#flowerNum").textContent = "0";
+  }
+  function roomLevel() {
+    if (SC.intro.length < 8) return -56; // no introduction heard: assume a quiet room
+    return Math.max(-58, sorted(SC.intro)[Math.floor(SC.intro.length * 0.3)]);
+  }
+  function scoreStep(db) {
+    const tl = current.tl, T = songT, first = tl.lines[0].start;
+    if (T < first - 0.1) { if (SC.baseDb === null) SC.intro.push(db); return; }
+    if (SC.baseDb === null) SC.baseDb = roomLevel();
+    const Lv = db - SC.baseDb + sensShift() * 0.8;
+    for (let i = SC.next; i < tl.lines.length; i++) {
+      const ln = tl.lines[i];
+      if (T < ln.start - 0.15) break;
+      if (T <= ln.sungEnd + 0.2) SC.lines[i].f.push({ t: T - ln.start, L: Lv });
+    }
+    while (SC.next < tl.lines.length && T > tl.lines[SC.next].sungEnd + 0.2) finishLine(SC.next++);
+  }
+  // how loud this group usually sings, from the ordinary lines so far
+  const refLevel = () => clamp(SC.refs.length ? median(SC.refs) : 12, 7, 22);
+  function lineQuality(i) {
+    const tl = current.tl, ln = tl.lines[i], fr = SC.lines[i].f, kind = tl.ch[i] ? tl.ch[i].kind : "sing";
+    const dur = ln.sungEnd - ln.start;
+    const body = fr.filter((x) => x.t >= 0 && x.t <= dur), Ls = body.map((x) => x.L);
+    if (!Ls.length) return { q: 0, kind };
+    const voiced = mean(Ls.map((L) => (L > 4 ? 1 : 0))), med = median(Ls), ref = refLevel();
+    const onTime = fr.some((x) => x.t >= -0.15 && x.t <= 0.6 && x.L > 4) ? 1 : 0;
+    const halves = () => { const a = body.filter((x) => x.t < dur / 2).map((x) => x.L), b = body.filter((x) => x.t >= dur / 2).map((x) => x.L); return median(b) - median(a); };
+    let q;
+    if (kind === "soft") q = mean(Ls.map((L) => (L <= 1.5 ? 0.6 : L < ref - 3 ? 1 : 0.15)));
+    else if (kind === "loud") q = 0.25 * voiced + 0.75 * clamp((med - ref + 1) / 5);
+    else if (kind === "grow") q = 0.25 * voiced + 0.75 * clamp(halves() / 6);
+    else if (kind === "shrink") q = 0.25 * voiced + 0.75 * clamp(-halves() / 6);
+    else if (kind === "silent") q = mean(Ls.map((L) => (L < Math.max(3, ref - 7) ? 1 : 0)));
+    else {
+      q = 0.45 * voiced + 0.35 * clamp((med - 4) / 8) + 0.2 * onTime;
+      if (voiced > 0.5) SC.refs.push(med);
+    }
+    return { q: clamp(q), kind, voiced, med, onTime };
+  }
+  function finishLine(i) {
+    if (SC.lines[i].n >= 0) return;
+    const r = lineQuality(i), n = r.q >= 0.8 ? 3 : r.q >= 0.5 ? 2 : r.q >= 0.2 ? 1 : 0;
+    SC.lines[i].n = n; SC.lines[i].q = r.q;
+    SC.flowers += n; SC.max += 3;
+    const hud = $("#flowerHud");
+    $("#flowerNum").textContent = String(SC.flowers);
+    if (n) { hud.classList.remove("bump"); void hud.offsetWidth; hud.classList.add("bump"); }
+    const c = current.tl.ch[i];
+    const msg = c && c.kind !== "sing" ? (n >= 2 ? c.yay : c.nope) : ["Sing with us!", "Good!", "Great singing!", "Wonderful!"][n];
+    showPop((n ? "🌼".repeat(n) + " " : "") + msg, n ? "#E2603A" : "#9A8A80");
+    bloomFlowers(n);
+  }
+  function finishRest() { if (!current) return; while (SC.next < current.tl.lines.length) finishLine(SC.next++); }
+  const popEl = $("#pop");
+  function showPop(text, col) {
+    popEl.textContent = text; popEl.style.color = col;
+    popEl.classList.remove("go"); void popEl.offsetWidth; popEl.classList.add("go");
+  }
+
+  // ================= Grown-ups panel =================
+  function fmtShift(ms) { return !ms ? "As tapped" : (Math.abs(ms) / 1000).toFixed(1) + " s " + (ms < 0 ? "earlier" : "later"); }
+  function updateTools() {
+    $("#songTools").hidden = !current;
+    if (!current) return;
+    const e = store[current.id];
+    $("#toolsTitle").textContent = "This song: " + current.song.title;
+    const canPiano = !!e.hasAcc && !!e.timedWithAudio && current.tl.tapped;
+    $("#accRow").hidden = !e.hasAcc;
+    $("#playAcc").checked = e.playAcc !== false; $("#playAcc").disabled = !canPiano;
+    $("#accNote").hidden = !e.hasAcc || canPiano;
+    $("#accNote").textContent = "To play the piano MP3 with this song, open Song setup and tap the lines with the piano playing.";
+    $("#nudgeRow").hidden = !current.tl.tapped;
+    $("#nudgeVal").textContent = fmtShift(e.shift || 0);
+  }
+  function nudge(ms) {
+    if (!current) return;
+    const e = store[current.id];
+    e.shift = clamp((e.shift || 0) + ms, -2000, 2000); saveStore();
+    const ch = current.tl.ch;
+    current.tl = buildTimeline(e); current.tl.ch = ch;
+    rowLine[0] = rowLine[1] = -1; curWord = -1;
+    updateTools();
+  }
+  $("#nudgeEarly").addEventListener("click", () => nudge(-100));
+  $("#nudgeLate").addEventListener("click", () => nudge(100));
+  $("#playAcc").addEventListener("change", (ev) => {
+    if (!current) return;
+    store[current.id].playAcc = ev.target.checked; saveStore();
+    if (phase === "ready") resetSong(); else if (phase === "playing") { if (ev.target.checked) accStart(); else accPause(); }
+  });
+  $("#gearBtn").addEventListener("click", () => { updateTools(); $("#importBox").hidden = true; $("#moveMsg").hidden = true; openSheet("panelSheet"); });
+  $("#setupBtn").addEventListener("click", () => { if (current) openSetup(current.id); });
+  $("#addSongBtn").addEventListener("click", () => { closeSheet("panelSheet"); openPicker("all"); });
+  $("#fsBtn").addEventListener("click", () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} });
+  $("#copySongs").addEventListener("click", async () => {
+    const songs = {};
+    for (const k in store) { const e = Object.assign({}, store[k]); delete e.hasAcc; delete e.best; songs[k] = e; }
+    const data = JSON.stringify({ singSongs: 1, songs });
+    const msg = $("#moveMsg"), n = Object.keys(songs).length;
+    try { await navigator.clipboard.writeText(data); msg.textContent = "Copied " + n + " song" + (n === 1 ? "" : "s") + ". Open this page on the other device, tap Paste songs, and paste."; }
+    catch (e) { $("#importBox").hidden = false; $("#importText").value = data; $("#importText").select(); msg.textContent = "Copy the selected text above, then paste it on the other device."; }
+    msg.hidden = false;
+  });
+  $("#showImport").addEventListener("click", () => { $("#importBox").hidden = false; $("#importText").value = ""; $("#importText").focus(); });
+  $("#doImport").addEventListener("click", () => {
+    const msg = $("#moveMsg");
+    try {
+      const d = JSON.parse($("#importText").value);
+      if (!d || !d.songs || typeof d.songs !== "object") throw new Error("bad");
+      let n = 0;
+      for (const k in d.songs) {
+        const s = d.songs[k];
+        if (!SONG_BY_ID[k] || !s || typeof s.text !== "string") continue;
+        const keep = store[k] || {};
+        const e = d.singSongs ? Object.assign({}, s) : { text: s.text, speed: s.speed || 100 }; // from the older Lamb page: just the words
+        delete e.hasAcc;
+        if (keep.hasAcc) { e.hasAcc = true; if (e.accName !== keep.accName) e.timedWithAudio = false; e.accName = keep.accName; }
+        if (keep.best) e.best = keep.best;
+        store[k] = e; n++;
+      }
+      saveStore();
+      msg.textContent = "Added " + n + " song" + (n === 1 ? "" : "s") + ".";
+    } catch (e) { msg.textContent = "That doesn't look like copied songs. Copy them again on the other device and paste the whole thing."; }
+    msg.hidden = false;
+  });
+
+  // ================= Toast =================
+  let toastEl = null, toastTimer = 0;
+  function toast(text) {
+    if (!toastEl) {
+      toastEl = document.createElement("div");
+      Object.assign(toastEl.style, { position: "fixed", left: "50%", bottom: "calc(max(12px, env(safe-area-inset-bottom, 0px)) + 96px)", transform: "translateX(-50%)", zIndex: 30, background: "#3A2E2A", color: "#fff", padding: "10px 16px", borderRadius: "14px", fontSize: "15px", fontWeight: 500, maxWidth: "min(90vw, 420px)", textAlign: "center", boxShadow: "0 4px 0 rgba(0,0,0,.2)" });
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = text; toastEl.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.hidden = true; }, 4200);
+  }
+
+  // ================= Scene build =================
+  const HEART = "M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.7 1.2 5.3 3 1.6-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z";
+  const STAR = "M32 4 L40 23 L60 24 L44 37 L50 58 L32 46 L14 58 L20 37 L4 24 L24 23 Z";
+  const heartEls = [];
+  for (let i = 0; i < 5; i++) { const s = svgEl("svg", { viewBox: "0 0 24 24" }); s.appendChild(svgEl("path", { d: HEART })); $("#hearts").appendChild(s); heartEls.push(s); }
+  const starEls = [];
+  for (let i = 0; i < 5; i++) { const s = svgEl("svg", { viewBox: "0 0 64 64" }); s.appendChild(svgEl("path", { d: STAR, "stroke-linejoin": "round" })); $("#resultStars").appendChild(s); starEls.push(s); }
+
+  // ---- Lamb wool: soft silhouette, shaded puffs, little curls ----
+  const FLEECE = [[-56, -82, 30], [-34, -106, 30], [-4, -114, 32], [28, -108, 30], [54, -86, 30], [50, -58, 26], [20, -46, 28], [-16, -46, 28], [-48, -56, 27], [-2, -80, 44]];
+  const CURL = (x, y, r) => `M${x - r} ${y} q${r * 0.5} ${r * 0.9} ${r} 0 q${r * 0.5} ${r * 0.9} ${r} 0`;
+  function woolCluster(g, puffs, curls) {
+    puffs.forEach(([x, y, r]) => g.appendChild(svgEl("circle", { cx: x, cy: y + 2, r: r + 3, fill: "#DED3C4" })));
+    puffs.forEach(([x, y, r]) => g.appendChild(svgEl("circle", { cx: x, cy: y, r, fill: "url(#woolG)" })));
+    curls.forEach(([x, y, r]) => g.appendChild(svgEl("path", { d: CURL(x, y, r), fill: "none", stroke: "#E9E0D3", "stroke-width": 1.8, "stroke-linecap": "round" })));
+  }
+  woolCluster($("#fleece"), FLEECE, [[-60, -86, 7], [-36, -108, 7], [-8, -118, 7], [24, -110, 7], [50, -90, 7], [-30, -80, 8], [6, -88, 8], [36, -74, 7], [-52, -58, 6], [-18, -54, 7], [16, -50, 7], [46, -60, 6], [-8, -70, 6]]);
+  woolCluster($("#tail"), [[0, 0, 13], [-8, 6, 9]], [[-2, 0, 5]]);
+  FLEECE.forEach(([x, y, r]) => $("#fleeceClip").appendChild(svgEl("circle", { cx: x, cy: y, r: r + 3 })));
+  woolCluster($("#tuft"), [[-17, -24, 10], [-5, -31, 11], [9, -31, 11], [21, -24, 9], [2, -22, 10]], [[-17, -26, 4], [-4, -33, 4.5], [9, -33, 4.5], [20, -26, 4]]);
+
+  // ---- Clouds ----
+  const cloudsG = $("#clouds");
+  const CLOUD_PUFFS = [[-95, 12, 44], [-48, -18, 58], [8, -40, 68], [66, -18, 54], [108, 10, 40], [0, 10, 72]];
+  const clouds = [{ x: 80, y: 130, s: 1.15, v: 4 }, { x: 640, y: 80, s: 0.75, v: 6 }, { x: 1080, y: 200, s: 0.95, v: 5 }, { x: 1560, y: 110, s: 0.85, v: 4.5 }].map((c) => {
+    const g = svgEl("g", {});
+    g.appendChild(svgEl("ellipse", { cx: 0, cy: 34, rx: 128, ry: 24, fill: "#D6E4F1" }));
+    CLOUD_PUFFS.forEach(([x, y, r]) => g.appendChild(svgEl("circle", { cx: x, cy: y, r, fill: "url(#cloudG)" })));
+    cloudsG.appendChild(g);
+    return Object.assign(c, { g });
+  });
+
+  // ---- Mountains & far hills with trees ----
+  const mtn = $("#mountains");
+  mtn.appendChild(svgEl("path", { d: "M-700 440 L-520 362 L-420 390 L-300 334 L-160 402 L-40 382 L80 440 Z", fill: "url(#mtnG)", opacity: 0.7 }));
+  mtn.appendChild(svgEl("path", { d: "M400 444 L560 366 L620 334 Q670 268 706 254 Q744 266 784 304 L866 344 L986 322 L1150 384 L1450 444 Z", fill: "url(#mtnG)" }));
+  // the side facing away from the sun is in shade
+  mtn.appendChild(svgEl("path", { d: "M706 254 L692 296 L668 352 L626 444 L400 444 L560 366 L620 334 Q670 268 706 254 Z", fill: "#6F86A8", opacity: 0.32 }));
+  mtn.appendChild(svgEl("path", { d: "M-300 334 L-330 380 L-360 440 L-700 440 L-520 362 L-420 390 Z", fill: "#6F86A8", opacity: 0.25 }));
+  mtn.appendChild(svgEl("path", { d: "M676 272 Q706 250 738 270 L756 292 L734 284 L718 298 L700 282 L684 294 L668 284 Z", fill: "#EEF4FA" }));
+  const far = $("#farHills");
+  far.appendChild(svgEl("path", { d: "M-1500 432 Q-600 384 -100 422 Q300 452 650 412 Q1000 382 2500 432 V900 H-1500Z", fill: "url(#farHillG)" }));
+  [[-380, 430, 1], [-250, 424, 0.8], [-90, 428, 1.1], [40, 438, 0.7], [190, 446, 0.9], [660, 418, 0.8], [820, 406, 1.1], [960, 404, 0.9], [1110, 412, 1], [1300, 420, 0.8]].forEach(([x, y, s]) => {
+    const t = svgEl("g", { transform: `translate(${x} ${y}) scale(${s})` });
+    t.appendChild(svgEl("rect", { x: -3, y: -6, width: 6, height: 16, fill: "#6B4E35" }));
+    [[-12, -14, 15, "#3F7A31"], [10, -16, 16, "#4F8E3E"], [0, -28, 18, "#5FA049"], [6, -22, 12, "#75B95A"], [9, -32, 7, "#8CCB6C"]].forEach(([cx, cy, r, f]) => t.appendChild(svgEl("circle", { cx, cy, r, fill: f })));
+    far.appendChild(t);
+  });
+
+  // ---- Daisies ----
+  const daisyHeads = [];
+  function daisy(parent, x, y, s, stemH) {
+    const g = svgEl("g", { transform: `translate(${x} ${y}) scale(${s})` });
+    if (stemH) g.appendChild(svgEl("path", { d: `M0 0 Q3 ${stemH * 0.5} 0 ${stemH}`, stroke: "#4E9A3A", "stroke-width": 2.5, fill: "none" }));
+    const head = svgEl("g", {});
+    for (let k = 0; k < 11; k++) head.appendChild(svgEl("ellipse", { cx: 0, cy: -8.5, rx: 3.2, ry: 7.5, fill: "#FFFFFF", stroke: "#E4E6E0", "stroke-width": 0.6, transform: `rotate(${(k * 360) / 11})` }));
+    head.appendChild(svgEl("circle", { r: 4.6, fill: "#F3BE2C" }));
+    head.appendChild(svgEl("circle", { cx: -1.3, cy: -1.3, r: 1.6, fill: "#FFE27A" }));
+    g.appendChild(head); parent.appendChild(g); daisyHeads.push(head);
+  }
+  const dBack = $("#daisiesBack");
+  for (let i = 0; i < 24; i++) daisy(dBack, -460 + i * 86 + ((i * 41) % 36), 528 + ((i * 53) % 34), 0.55 + ((i * 7) % 4) * 0.08, 0);
+
+  // ---- Foreground grass (sways) ----
+  const grassFront = $("#grassFront");
+  const grassGroups = [0, 1, 2].map(() => { const g = svgEl("g", {}); grassFront.appendChild(g); return g; });
+  const GREENS = ["#4F9A35", "#62AF42", "#7CC555", "#3E8A2C", "#8ED062"];
+  let seed = 7;
+  const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  for (let x = -520; x < 1520; x += 9 + rnd() * 10) {
+    const h = 26 + rnd() * 52, b = (rnd() - 0.5) * 34, w = 3 + rnd() * 3, base = 616;
+    grassGroups[(rnd() * 3) | 0].appendChild(svgEl("path", { d: `M${(x - w).toFixed(1)} ${base} Q${(x + b * 0.4).toFixed(1)} ${base - h * 0.55} ${(x + b).toFixed(1)} ${base - h} Q${(x + b * 0.4 + w * 0.6).toFixed(1)} ${base - h * 0.5} ${(x + w).toFixed(1)} ${base}Z`, fill: GREENS[(rnd() * GREENS.length) | 0] }));
+  }
+  [[-260, 588, 1.1], [-60, 596, 1], [150, 590, 1.25], [330, 598, 0.95], [610, 592, 1.15], [790, 597, 1], [1000, 590, 1.2], [1210, 596, 1]].forEach(([x, y, s]) => daisy(grassGroups[1], x, y, s, 28));
+
+  // ================= Particles =================
+  const fxFront = $("#fxFront"), parts = [];
+  const NOTE_COL = ["#FF7F57", "#E9577F", "#5FAE4E", "#4CA9F0", "#9C6BE0"];
+  function spawn(type, x, y, o = {}) {
+    if (parts.length > 60) return;
+    let el;
+    if (type === "note") {
+      el = svgEl("text", { "font-family": "Fredoka, ui-rounded, system-ui, sans-serif", "font-weight": 700, "font-size": 34, "text-anchor": "middle", fill: NOTE_COL[(Math.random() * NOTE_COL.length) | 0], stroke: "#3A2E2A", "stroke-width": 1.5 });
+      el.textContent = Math.random() < 0.5 ? "♪" : "♫";
+    } else if (type === "heart") {
+      el = svgEl("path", { d: HEART, fill: "#E9577F", stroke: "#3A2E2A", "stroke-width": 1.6 });
+    } else {
+      el = svgEl("path", { d: "M0 -12 L3 -3 L12 0 L3 3 L0 12 L-3 3 L-12 0 L-3 -3Z", fill: "#FFE066" });
+    }
+    fxFront.appendChild(el);
+    parts.push(Object.assign({ el, type, x, y, vx: 0, vy: 0, age: 0, life: 2, rot: 0, vr: 0, s: 1, seed: Math.random() * 6 }, o));
+  }
+  function updateParts(dt, t) {
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.age += dt; p.x += p.vx * dt + Math.sin(t * 3 + p.seed) * 14 * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      const k = p.age / p.life;
+      const op = k < 0.15 ? k / 0.15 : 1 - Math.max(0, (k - 0.6) / 0.4);
+      let sc = p.s; if (p.type === "spark") sc = p.s * Math.sin(Math.PI * clamp(k));
+      const off = p.type === "heart" ? " translate(-12 -12)" : "";
+      p.el.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.rot.toFixed(1)}) scale(${sc.toFixed(3)})${off}`);
+      p.el.setAttribute("opacity", clamp(op).toFixed(2));
+      if (p.age >= p.life) { p.el.remove(); parts.splice(i, 1); }
+    }
+  }
+
+  // ================= Lamb & shepherd =================
+  const GROUND = 562;
+  const E = (id) => document.getElementById(id);
+  const el = {
+    svg: E("scene"), lamb: E("lamb"), inner: E("lambInner"), head: E("lambHead"), tail: E("tail"),
+    legFL: E("legFL"), legFR: E("legFR"), legBL: E("legBL"), legBR: E("legBR"),
+    earL: E("earL"), earR: E("earR"), eyesOpen: E("lambEyesOpen"), eyesHappy: E("lambEyesHappy"),
+    browL: E("browL"), browR: E("browR"), mouth: E("lmouth"), tear: E("ltear"),
+    cheekL: E("lcheekL"), cheekR: E("lcheekR"), baa: E("baa"), baaText: E("baaText"),
+    shep: E("shep"), shepInner: E("shepInner"), shepArms: E("shepArms"), armsDown: E("armsDown"),
+    shepEyesOpen: E("shepEyesOpen"), shepEyesHappy: E("shepEyesHappy"),
+    sun: E("sun"), gloom: E("gloom"), lambShadow: E("lambShadow"), meter: E("meterFill"),
+    fleece: E("fleece"), fleeceShade: E("fleeceShade"), headAO: E("headAO"),
+    woolG: E("woolG"), faceG: E("faceG"), legG: E("legG"), legBackG: E("legBackG"), bodySide: E("bodySide"),
+    lySky: E("lySky"), lyMtn: E("lyMtn"), lyHills: E("lyHills"), lyFront: E("lyFront")
+  };
+  // ---- depth: z = 0 is close to us, 1 is far back in the meadow ----
+  const groundAt = (z) => lerp(572, 528, z), scaleAt = (z) => lerp(1.04, 0.68, z);
+  const SHEP_Z = (572 - (GROUND + 6)) / 44;
+  // springs give the floppy follow-through on ears, head, tail and wool
+  const spring = () => ({ x: 0, v: 0 });
+  const stepSpring = (sp, target, k, d, dt) => { sp.v += ((target - sp.x) * k - sp.v * d) * dt; sp.x += sp.v * dt; return sp.x; };
+  const SP = { squash: spring(), ear: spring(), head: spring(), tail: spring(), wob: spring() };
+  let lightDir = 0;
+  // keep the light coming from the sun (upper right) whichever way the lamb faces
+  function setLightSide(dir) {
+    if (dir === lightDir) return; lightDir = dir;
+    const r = dir > 0;
+    el.woolG.setAttribute("cx", r ? 0.62 : 0.38); el.faceG.setAttribute("cx", r ? 0.6 : 0.4);
+    [el.legG, el.legBackG].forEach((g) => { g.setAttribute("x1", r ? 1 : 0); g.setAttribute("x2", r ? 0 : 1); });
+    el.bodySide.setAttribute("x1", r ? 0 : 1); el.bodySide.setAttribute("x2", r ? 1 : 0);
+  }
+  // camera: follows the lamb a little, plus phone tilt
+  const cam = { x: 0, tilt: 0, tiltRaw: 0 };
+  const L = { x: 420, y: 0, vy: 0, dir: 1, phi: 0, lie: 0, lieT: 0, jumpCD: 1.2, land: 0, pronk: false, state: "free", jt: 0, jx0: 0, baaT: 0, lastHappy: false, held: 0,
+    z: 0.35, tz: 0.35, zT: 2.5, pre: 0, preVy: 0, jz0: 0 };
+  const S = { x: 1400, on: false, phase: "off", t: 0, exitT: 0 };
+  let endT = 0;
+
+  function view() {
+    const r = el.svg.getBoundingClientRect();
+    const sc = Math.max(r.width / 1000, r.height / 600) || 1;
+    const vw = r.width / sc;
+    return { x0: 500 - vw / 2, x1: 500 + vw / 2, w: vw, sc };
+  }
+
+  function releaseLamb() {
+    if (L.state === "free" && !S.on) return;
+    if (L.state === "held" || L.state === "jumpUp") { L.state = "free"; L.y = -60; L.vy = -200; L.x = S.x - 70; L.dir = -1; L.z = SHEP_Z; L.tz = SHEP_Z; }
+    L.state = "free";
+    if (S.on) { S.phase = "exit"; el.shepArms.style.display = "none"; el.armsDown.style.display = ""; }
+    if (phase === "ending" || phase === "done") { phase = current ? "ready" : "idle"; playBtn.disabled = !current; }
+  }
+
+  function drawLamb(t, m, spdN, air, dt) {
+    const sad = clamp((0.3 - m) / 0.3), happy = clamp((m - 0.4) / 0.6), joy = clamp((m - 0.72) / 0.28);
+    const held = L.state === "held";
+    // legs
+    let fl = 0, fr = 0, bl = 0, br = 0, legS = 1 - 0.7 * L.lie;
+    if (held) { fl = -70; fr = -60; bl = 70; br = 60; legS = 0.8; }
+    else if (air) { if (L.pronk) { fl = fr = bl = br = 0; } else { fl = -40; fr = -30; bl = 40; br = 30; } }
+    else if (spdN > 0.01) { const a = Math.sin(L.phi) * (10 + 32 * spdN); fl = a; br = a; fr = -a; bl = -a; }
+    const leg = (g, x, y, a) => g.setAttribute("transform", `translate(${x} ${y}) rotate(${a.toFixed(1)}) scale(1 ${legS.toFixed(2)})`);
+    leg(el.legFL, 50, -50, fl); leg(el.legFR, 34, -52, fr); leg(el.legBL, -42, -52, bl); leg(el.legBR, -24, -50, br);
+    // body
+    let bob = air || held ? 0 : -Math.abs(Math.sin(L.phi)) * (2 + 9 * spdN);
+    if (spdN < 0.01 && !air) bob = Math.sin(t * 2.2) * 1.6;
+    const lieOff = 34 * L.lie;
+    const tilt = held ? -6 : air ? clamp(-L.vy * 0.012, -14, 14) : 0;
+    // squash when crouching or landing, stretch while flying; feet stay planted
+    const sqz = reduceMotion ? 0 : stepSpring(SP.squash, L.pre > 0 ? 0.14 : 0, 260, 14, dt);
+    const str = air && !held && !reduceMotion ? clamp(Math.abs(L.vy) / 1300, 0, 0.13) : 0;
+    const sy = 1 - sqz + str, sx = 1 + sqz * 0.75 - str * 0.55;
+    el.inner.setAttribute("transform", `translate(0 ${(bob + lieOff).toFixed(1)}) rotate(${tilt.toFixed(1)} 0 -60) scale(${sx.toFixed(3)} ${sy.toFixed(3)})`);
+    // wool jiggles a moment after the body
+    const wob = reduceMotion ? 0 : stepSpring(SP.wob, 0, 230, 6, dt);
+    const fl0 = `translate(0 -80) scale(${(1 + wob * 0.6).toFixed(3)} ${(1 - wob).toFixed(3)}) translate(0 80)`;
+    el.fleece.setAttribute("transform", fl0); el.fleeceShade.setAttribute("transform", fl0);
+    // head lags behind the body
+    const headTarget = -8 * happy + 16 * sad + Math.sin(L.phi) * 3 * spdN + (held ? -10 : 0) + (air ? clamp(L.vy * 0.01, -8, 8) : 0);
+    const headTilt = reduceMotion ? headTarget : stepSpring(SP.head, headTarget, 120, 11, dt);
+    const headY = -132 + sad * 10 + L.lie * 6 + sqz * 26 - str * 10;
+    el.head.setAttribute("transform", `translate(80 ${headY.toFixed(1)}) rotate(${headTilt.toFixed(1)}) scale(1.3)`);
+    el.headAO.setAttribute("cy", (headY + 34).toFixed(1));
+    // ears: positive lifts left ear; mirrored for right. They trail behind jumps and flop on landing.
+    const earBase = lerp(-12, 18, happy) - 48 * sad;
+    const flop = Math.sin(L.phi * 1.0 + 1) * 10 * spdN;
+    const earTarget = earBase + flop + (air && !held ? clamp(L.vy * 0.03, -26, 26) : 0);
+    const ear = reduceMotion ? earTarget : stepSpring(SP.ear, earTarget, 80, 7, dt);
+    el.earL.setAttribute("transform", `rotate(${ear.toFixed(1)})`);
+    el.earR.setAttribute("transform", `rotate(${(-ear + 2 * flop).toFixed(1)})`);
+    // eyes
+    const j = held ? 1 : joy;
+    el.eyesOpen.setAttribute("opacity", (1 - j).toFixed(2));
+    el.eyesHappy.setAttribute("opacity", j.toFixed(2));
+    el.browL.setAttribute("d", `M-19 ${(-10 + 6 * sad).toFixed(1)} L-6 ${(-12 - 5 * sad + -2 * happy).toFixed(1)}`);
+    el.browR.setAttribute("d", `M19 ${(-10 + 6 * sad).toFixed(1)} L6 ${(-12 - 5 * sad + -2 * happy).toFixed(1)}`);
+    el.browL.setAttribute("opacity", (0.3 + 0.7 * sad).toFixed(2)); el.browR.setAttribute("opacity", (0.3 + 0.7 * sad).toFixed(2));
+    const ch = (0.25 + 0.7 * Math.max(happy, held ? 1 : 0)).toFixed(2);
+    el.cheekL.setAttribute("opacity", ch); el.cheekR.setAttribute("opacity", ch);
+    // mouth
+    const w = 6 + 3 * m;
+    const topC = lerp(-7, 8, clamp(m / 0.7));
+    const singing = !held && level > 0.25 ? Math.abs(Math.sin(t * 10)) * 6 * level : 0;
+    const open = (held ? 6 : clamp((m - 0.45) / 0.55) * 10) + singing;
+    const botC = topC + 2 + open * 1.4;
+    el.mouth.setAttribute("d", `M${-w} 0 Q0 ${topC.toFixed(1)} ${w} 0 Q0 ${botC.toFixed(1)} ${-w} 0Z`);
+    // tear when lying sad
+    const crying = L.lie > 0.8 && L.lieT > 3;
+    if (crying) {
+      const k = (t * 0.8) % 1;
+      el.tear.setAttribute("transform", `translate(18 ${(10 + k * 26).toFixed(1)}) scale(0.9)`);
+      el.tear.setAttribute("opacity", (1 - k).toFixed(2));
+    } else el.tear.setAttribute("opacity", "0");
+    // tail
+    const wag = Math.sin(t * 13) * 28 * Math.max(happy, held ? 1 : 0) + (air ? clamp(L.vy * 0.03, -30, 30) : 0);
+    const tl = reduceMotion ? wag : stepSpring(SP.tail, wag, 300, 10, dt);
+    el.tail.setAttribute("transform", `translate(-84 -98) rotate(${tl.toFixed(1)})`);
+  }
+
+  function updateLamb(dt, t) {
+    const v = view();
+    const minX = v.x0 + 110, maxX = v.x1 - 110;
+    const ending = phase === "ending" || phase === "done";
+    const m = ending ? 0.92 : mood;
+    let spd = 0, air = L.y < 0 || L.vy !== 0;
+
+    if (L.state === "free") {
+      spd = m < 0.22 ? 0 : lerp(60, 440, clamp((m - 0.22) / 0.78));
+      if (spd === 0 && !air) L.lieT += dt; else L.lieT = 0;
+      L.lie += ((L.lieT > 1.6 ? 1 : 0) - L.lie) * Math.min(1, dt * 4);
+      L.x += L.dir * spd * dt * (1 - L.lie);
+      // wander toward and away from us, too
+      L.zT -= dt;
+      if (spd > 0 && L.zT <= 0) { L.tz = 0.04 + Math.random() * 0.88; L.zT = 2 + Math.random() * 3; }
+      L.z += (L.tz - L.z) * Math.min(1, dt * (0.15 + spd / 500) * (1 - L.lie));
+      if (L.x > maxX) { L.x = maxX; L.dir = -1; }
+      if (L.x < minX) { L.x = minX; L.dir = 1; }
+      if (!air) {
+        L.jumpCD -= dt;
+        if (L.pre > 0) { // crouch a moment, then spring up
+          L.pre -= dt;
+          if (L.pre <= 0) { L.pre = 0; L.vy = L.preVy; SP.squash.v -= 3; }
+        } else if (m > 0.45 && L.jumpCD <= 0 && L.lie < 0.2) {
+          const joy = clamp((m - 0.72) / 0.28);
+          L.preVy = -(300 + 520 * joy) * (reduceMotion ? 0.5 : 1);
+          L.pre = reduceMotion ? 0.001 : 0.09;
+          L.jumpCD = lerp(1.7, 0.5, clamp((m - 0.45) / 0.55));
+          L.pronk = joy > 0.35 && Math.random() < 0.6;
+        }
+      }
+    } else if (L.state === "toShepherd") {
+      L.lie = Math.max(0, L.lie - dt * 4); L.lieT = 0; L.pre = 0;
+      L.z += (SHEP_Z - L.z) * Math.min(1, dt * 2.5);
+      const tx = S.x - 170;
+      const dx = tx - L.x;
+      if (Math.abs(dx) > 8) { L.dir = Math.sign(dx); spd = 380; L.x += L.dir * Math.min(Math.abs(dx), spd * dt); }
+      else { L.dir = 1; spd = 0; }
+      if (S.phase === "stand" && !air && (Math.abs(dx) <= 8 || S.t > 2.2)) {
+        L.state = "jumpUp"; L.jt = 0; L.jx0 = L.x; L.jz0 = L.z; L.y = 0; L.vy = 0; L.dir = 1; SP.squash.v += 2;
+      }
+    }
+    if (L.state === "jumpUp") {
+      L.jt += dt;
+      const p = clamp(L.jt / 0.9);
+      const ease = p * p * (3 - 2 * p);
+      L.x = lerp(L.jx0, S.x + 4, ease); L.z = lerp(L.jz0, SHEP_Z, ease);
+      L.y = lerp(0, -96, ease) - Math.sin(Math.PI * p) * 150;
+      L.vy = p < 0.5 ? -300 : 300; L.pronk = true;
+      if (p >= 1) {
+        L.state = "held"; L.held = 0; L.y = -96; L.vy = 0;
+        el.shepArms.style.display = ""; el.armsDown.style.display = "none";
+        for (let i = 0; i < 8; i++) spawn("heart", S.x + (Math.random() - 0.5) * 160, GROUND - 260 - Math.random() * 40, { vy: -60 - Math.random() * 40, vx: (Math.random() - 0.5) * 60, life: 2.4, s: 1.2 + Math.random() * 0.8, vr: (Math.random() - 0.5) * 40 });
+      }
+    } else if (L.state === "held") {
+      L.held += dt; L.x = S.x + 4; L.y = -96 + Math.sin(t * 2) * 2;
+      if (phase === "ending" && L.held > 1.3) finishEnding();
+      if (Math.random() < dt * 1.2) spawn("heart", S.x + (Math.random() - 0.5) * 120, GROUND - 280, { vy: -50, vx: (Math.random() - 0.5) * 30, life: 2.2, s: 1 + Math.random() * 0.6 });
+    } else {
+      // physics for free / toShepherd
+      if (L.y < 0 || L.vy !== 0) {
+        L.vy += 1550 * dt; L.y += L.vy * dt;
+        if (L.y >= 0) { const hit = L.vy; L.y = 0; L.vy = 0; L.land = 0.1; SP.squash.v += hit * 0.006; SP.wob.v += hit * 0.004; SP.ear.v -= hit * 0.25; SP.head.v += hit * 0.05; }
+      }
+    }
+    L.land = Math.max(0, L.land - dt);
+    air = L.state !== "held" && (L.y < 0 || L.vy !== 0);
+    const spdN = clamp(spd / 440);
+    L.phi += dt * (spd > 0 ? 5 + spd / 32 : 0);
+
+    // in the shepherd's arms the lamb uses his ground line; otherwise its own depth
+    const inArms = L.state === "held" || L.state === "jumpUp";
+    const zs = scaleAt(L.z);
+    const base = L.state === "held" ? GROUND : L.state === "jumpUp" ? lerp(groundAt(L.jz0), GROUND, clamp(L.jt / 0.9)) : groundAt(L.z);
+    const scale = inArms ? (L.state === "held" ? 0.7 : lerp(zs, 0.7, clamp(L.jt / 0.9))) : zs;
+    const yOff = inArms ? L.y : L.y * zs;
+    setLightSide(L.dir);
+    el.lamb.setAttribute("transform", `translate(${L.x.toFixed(1)} ${(base + yOff).toFixed(1)}) scale(${(L.dir * scale).toFixed(3)} ${scale.toFixed(3)})`);
+    drawLamb(t, m, spdN, air, dt);
+    // shadow falls away from the sun, spreads and fades as the lamb rises
+    const lift = clamp(-L.y / 220);
+    const shY = inArms ? lerp(groundAt(L.jz0), GROUND, clamp(L.jt / 0.9)) + 2 : groundAt(L.z) + 2;
+    el.lambShadow.setAttribute("transform", `translate(${(L.x - (8 + 46 * lift) * zs).toFixed(1)} ${shY.toFixed(1)}) scale(${(zs * (1 + 0.25 * lift)).toFixed(3)} ${(zs * (1 - 0.2 * lift)).toFixed(3)})`);
+    el.lambShadow.setAttribute("opacity", L.state === "held" ? "0" : (1 - 0.7 * lift).toFixed(2));
+
+    // "Baa!" bubble when the lamb gets happy
+    const happyNow = m > 0.6;
+    if (happyNow && !L.lastHappy && L.baaT <= 0 && L.state === "free") { L.baaT = 1.4; el.baaText.textContent = Math.random() < 0.5 ? "Baa!" : "Baaa!"; }
+    L.lastHappy = happyNow;
+    if (L.state === "held" && L.held < 0.05) { L.baaT = 1.6; el.baaText.textContent = "Baa!"; }
+    L.baaT -= dt;
+    const bo = clamp(L.baaT / 0.3);
+    el.baa.setAttribute("opacity", bo.toFixed(2));
+    el.baa.setAttribute("transform", `translate(${(L.x + L.dir * 80 * scale).toFixed(1)} ${(base + yOff - 205 * scale).toFixed(1)}) scale(${(0.8 + 0.2 * bo).toFixed(2)})`);
+
+    // music notes while singing, sparkles when very happy
+    if (!reduceMotion && L.state === "free") {
+      if (level > 0.25 && Math.random() < dt * level * 5) {
+        spawn("note", L.x + L.dir * 90 * scale + (Math.random() - 0.5) * 40, base + yOff - 150 * scale, { vx: L.dir * 30 + (Math.random() - 0.5) * 50, vy: -80 - Math.random() * 40, life: 2, vr: (Math.random() - 0.5) * 50, s: 0.8 + level * 0.5 });
+      }
+      if (m > 0.78 && Math.random() < dt * 6) {
+        const a = Math.random() * Math.PI * 2;
+        spawn("spark", L.x + Math.cos(a) * 140 * scale, base + yOff + (-90 + Math.sin(a) * 90) * scale, { life: 0.8, vr: 90, s: 0.7 + Math.random() * 0.8 });
+      }
+    }
+  }
+
+  function updateShepherd(dt, t) {
+    if (!S.on) return;
+    const v = view();
+    S.t += dt;
+    const target = v.x1 - 170;
+    let walking = false;
+    if (S.phase === "walk") {
+      walking = true;
+      S.x -= 170 * dt;
+      if (S.x <= target) { S.x = target; S.phase = "stand"; S.t = 0; }
+    } else if (S.phase === "exit") {
+      walking = true; S.x += 200 * dt;
+      if (S.x > v.x1 + 160) { S.on = false; S.phase = "off"; el.shep.style.display = "none"; el.shepArms.style.display = "none"; return; }
+    }
+    const bob = walking ? -Math.abs(Math.sin(t * 7)) * 6 : 0;
+    const rot = walking ? Math.sin(t * 7) * 2 : 0;
+    const tr = `translate(${S.x.toFixed(1)} ${(GROUND + 6 + bob).toFixed(1)}) rotate(${rot.toFixed(2)})`;
+    el.shep.setAttribute("transform", tr);
+    el.shepArms.setAttribute("transform", tr);
+    const happy = L.state === "held" ? 1 : 0;
+    el.shepEyesOpen.setAttribute("opacity", String(1 - happy));
+    el.shepEyesHappy.setAttribute("opacity", String(happy));
+  }
+
+  function updateScene(t, m, dt) {
+    const hv = clamp((m - 0.15) / 0.75);
+    // parallax: far layers drift with the lamb, the near grass slides the other way
+    const v = view();
+    cam.tilt += (cam.tiltRaw - cam.tilt) * Math.min(1, dt * 3);
+    const want = reduceMotion ? 0 : clamp((L.x - (v.x0 + v.x1) / 2) * 0.3, -60, 60) + cam.tilt * 55;
+    cam.x += (want - cam.x) * Math.min(1, dt * 1.8);
+    const px = v.sc;
+    const sh = (elx, f) => { elx.style.transform = `translate3d(${(cam.x * f * px).toFixed(1)}px,0,0)`; };
+    sh(el.lySky, 0.6); sh(el.lyMtn, 0.5); sh(el.lyHills, 0.28); sh(el.lyFront, -0.4);
+    el.gloom.setAttribute("opacity", (Math.pow(1 - hv, 1.6) * 0.48).toFixed(3));
+    el.sun.setAttribute("opacity", (0.25 + 0.75 * clamp((m - 0.25) / 0.5)).toFixed(2));
+    clouds.forEach((c) => { const x = ((c.x + t * c.v) % 2100) - 550; c.g.setAttribute("transform", `translate(${x.toFixed(1)} ${c.y}) scale(${c.s})`); });
+    const fs = 0.55 + 0.6 * hv;
+    daisyHeads.forEach((f, i) => f.setAttribute("transform", `scale(${(fs + Math.sin(t * 2 + i) * 0.04 * hv).toFixed(3)})`));
+    if (!reduceMotion) grassGroups.forEach((g, i) => { const a = Math.sin(t * (1.1 + i * 0.35) + i * 2) * (2 + 3 * hv); g.setAttribute("transform", `translate(0 616) skewX(${a.toFixed(2)}) translate(0 -616)`); });
+    heartEls.forEach((h, i) => h.classList.toggle("on", m >= [0.14, 0.32, 0.52, 0.7, 0.86][i]));
+  }
+
+  // ================= Phone tilt =================
+  const tiltEl = $("#tiltOn");
+  const needsTiltPermission = typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function";
+  const hasTilt = typeof DeviceOrientationEvent !== "undefined";
+  $("#tiltRow").hidden = !hasTilt || reduceMotion;
+  let tiltOn = false;
+  function onOrient(e) {
+    if (!tiltOn || e.gamma === null) return;
+    const portrait = !screen.orientation || String(screen.orientation.type).startsWith("portrait");
+    const g = portrait ? e.gamma : (screen.orientation.angle === 90 ? e.beta : -e.beta);
+    cam.tiltRaw = clamp((g || 0) / 25, -1, 1);
+  }
+  function setTilt(on) {
+    tiltOn = on; tiltEl.checked = on; if (!on) cam.tiltRaw = 0;
+    if (on) window.addEventListener("deviceorientation", onOrient); else window.removeEventListener("deviceorientation", onOrient);
+  }
+  // on by default where no permission prompt is needed; iPhones ask once when turned on
+  setTilt(hasTilt && !reduceMotion && pref("lamb-tilt", needsTiltPermission ? "0" : "1") === "1");
+  tiltEl.addEventListener("change", async () => {
+    let on = tiltEl.checked;
+    if (on && needsTiltPermission) { try { on = (await DeviceOrientationEvent.requestPermission()) === "granted"; } catch (e) { on = false; } }
+    setTilt(on); setPref("lamb-tilt", on ? "1" : "0");
+    if (tiltEl.checked !== on) toast("The phone didn't allow tilting. You can allow motion in the phone's settings.");
+  });
+
+  // ================= Ending: the shepherd comes, and the flowers are counted =================
+  function startEnding() {
+    phase = "ending"; endT = 0; setPlayIcon(false); countEl.hidden = true;
+    finishRest(); updateBanner(songT);
+    playBtn.disabled = true;
+    const v = view();
+    S.on = true; S.phase = "walk"; S.x = v.x1 + 120; S.t = 0;
+    el.shep.style.display = ""; el.shepArms.style.display = "none"; el.armsDown.style.display = "";
+    L.state = "toShepherd";
+  }
+  function finishEnding() {
+    phase = "done";
+    playBtn.disabled = false; setPlayIcon(false);
+    const frac = SC.max ? SC.flowers / SC.max : 0;
+    const stars = clamp(Math.round(frac * 5 + 0.3), 1, 5);
+    starEls.forEach((s, i) => s.classList.toggle("on", i < stars));
+    const titles = ["Good try!", "Nice singing!", "Great job!", "Wonderful singing!", "Amazing singing!"];
+    $("#resultTitle").textContent = titles[stars - 1];
+    $("#resultScore").textContent = "You grew " + SC.flowers + " flower" + (SC.flowers === 1 ? "" : "s") + " 🌼 out of " + SC.max;
+    const e = store[current.id];
+    let note = stars < 3 ? "The shepherd found his little lamb. Let’s sing even louder next time!" : "The shepherd found his little lamb!";
+    if (e) {
+      const prev = e.best || 0;
+      if (SC.flowers > prev) { e.best = SC.flowers; saveStore(); if (prev > 0) note = "New best! The shepherd found his little lamb."; }
+      else if (prev > 0) note = "Best so far: " + prev + " flowers. " + note;
+    }
+    $("#resultNote").textContent = note;
+    showView("result");
+  }
+
+  // ================= Flowers in the meadow =================
+  const bloomG = svgEl("g", {});
+  $("#fxBack").appendChild(bloomG);
+  const blooms = [];
+  const PETALS = ["#FFFFFF", "#FFC6D9", "#FFE27A", "#D9CCFF", "#FFC7A6"];
+  function bloomFlowers(n) {
+    const v = view();
+    for (let k = 0; k < n; k++) {
+      const z = 0.08 + Math.random() * 0.85;
+      const x = clamp(L.x + (Math.random() - 0.5) * 560, v.x0 + 50, v.x1 - 50);
+      const s = scaleAt(z) * (0.95 + Math.random() * 0.35);
+      const outer = svgEl("g", { transform: `translate(${x.toFixed(1)} ${groundAt(z).toFixed(1)})` });
+      outer.dataset.z = String(z);
+      const g = svgEl("g", { transform: "scale(0)" });
+      g.appendChild(svgEl("path", { d: "M0 0 Q4 -16 0 -32", stroke: "#4E9A3A", "stroke-width": 3.2, fill: "none", "stroke-linecap": "round" }));
+      g.appendChild(svgEl("ellipse", { cx: 7, cy: -13, rx: 7, ry: 3.4, fill: "#5FAE4E", transform: "rotate(-28 7 -13)" }));
+      const head = svgEl("g", { transform: "translate(0 -34)" });
+      const col = PETALS[(Math.random() * PETALS.length) | 0];
+      for (let p = 0; p < 8; p++) head.appendChild(svgEl("ellipse", { cx: 0, cy: -8.5, rx: 4.4, ry: 8.5, fill: col, stroke: "rgba(58,46,42,0.22)", "stroke-width": 0.8, transform: `rotate(${p * 45})` }));
+      head.appendChild(svgEl("circle", { r: 5.2, fill: "#F3BE2C" }));
+      head.appendChild(svgEl("circle", { cx: -1.5, cy: -1.5, r: 1.8, fill: "#FFE27A" }));
+      g.appendChild(head); outer.appendChild(g);
+      // farther flowers sit behind nearer ones
+      const before = Array.from(bloomG.children).find((c) => Number(c.dataset.z) < z);
+      bloomG.insertBefore(outer, before || null);
+      blooms.push({ outer, g, s, age: -k * 0.15 });
+      if (!reduceMotion) spawn("spark", x, groundAt(z) - 40 * s, { life: 0.8, vr: 90, s: 0.9 });
+    }
+    while (blooms.length > 54) blooms.shift().outer.remove();
+  }
+  function updateBlooms(dt) {
+    for (const b of blooms) {
+      if (b.age >= 0.6) continue;
+      b.age += dt;
+      const p = clamp(b.age / 0.6), q = p - 1, e = p <= 0 ? 0 : 1 + 2.70158 * q * q * q + 1.70158 * q * q; // overshoot a little, then settle
+      b.g.setAttribute("transform", `scale(${(b.s * (reduceMotion ? (p > 0 ? 1 : 0) : e)).toFixed(3)})`);
+    }
+  }
+  function clearBlooms() { blooms.forEach((b) => b.outer.remove()); blooms.length = 0; }
+
+  // ================= Piano MP3: plays along, and the ball follows its clock =================
+  // Kept in this browser's storage (IndexedDB), never uploaded. Shared with the older Lamb page.
+  // Tapped times are times in the MP3, so song time and MP3 time are the same.
+  let audDbP = null;
+  function audDb() {
+    return audDbP || (audDbP = new Promise((res, rej) => {
+      try { const r = indexedDB.open("lamb-audio", 1); r.onupgradeneeded = () => r.result.createObjectStore("acc"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }
+      catch (e) { rej(e); }
+    }));
+  }
+  async function audTx(m, fn) {
+    const db = await audDb();
+    return new Promise((res, rej) => { const tx = db.transaction("acc", m), req = fn(tx.objectStore("acc")); tx.oncomplete = () => res(req && req.result); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+  }
+  const audPut = (id, rec) => audTx("readwrite", (st) => st.put(rec, id));
+  const audGet = (id) => audTx("readonly", (st) => st.get(id));
+  const audDel = (id) => audTx("readwrite", (st) => st.delete(id));
+  const accP = { id: null, el: null, url: null, ok: false, retry: 0, fade: 0 };
+  function accActive() {
+    if (!current || !accP.ok || accP.id !== current.id || !current.tl.tapped) return false;
+    const e = store[current.id];
+    return e.playAcc !== false && !!e.timedWithAudio;
+  }
+  function unloadAcc() {
+    if (accP.el) { accP.el.pause(); accP.el.removeAttribute("src"); }
+    if (accP.url) URL.revokeObjectURL(accP.url);
+    accP.id = null; accP.el = null; accP.url = null; accP.ok = false;
+  }
+  async function loadAcc() {
+    unloadAcc();
+    if (!current) return;
+    const id = current.id, e = store[id];
+    if (!e || !e.hasAcc) return;
+    let rec = null;
+    try { rec = await audGet(id); } catch (err) { rec = null; }
+    if (!current || current.id !== id) return;
+    if (!rec || !rec.data) { e.hasAcc = false; saveStore(); updateTools(); return; }
+    accP.id = id; accP.url = URL.createObjectURL(new Blob([rec.data], { type: rec.type || "audio/mpeg" }));
+    const a = new Audio(accP.url);
+    a.preload = "auto"; a.preservesPitch = true; a.webkitPreservesPitch = true; a.mozPreservesPitch = true;
+    a.playbackRate = speedPct / 100;
+    accP.el = a; accP.ok = true;
+    if (phase === "ready") resetSong();
+    updateTools();
+  }
+  function accStart() {
+    if (!accActive()) return;
+    const a = accP.el, t = songT;
+    if (t < 0 || (a.duration && t > a.duration)) return;
+    try { a.currentTime = t; } catch (e) {}
+    a.playbackRate = speedPct / 100;
+    a.volume = 1; accP.fade = 0;
+    accP.retry = clock;
+    const pr = a.play(); if (pr && pr.catch) pr.catch(() => {});
+  }
+  function accPause() { if (accP.el && !accP.el.paused) accP.el.pause(); }
+  function accSync(dt) {
+    if (!accP.el) return;
+    const a = accP.el;
+    if (!accActive() || phase === "ready" || phase === "paused" || phase === "idle") { accPause(); return; }
+    if (phase === "ending" || phase === "done") {
+      // the MP3 may go on to more verses: let the last chord ring, then fade out while the shepherd comes
+      accP.fade += dt;
+      const v = clamp(1 - (accP.fade - 1) / 3);
+      if (v <= 0) accPause(); else if (!a.paused) a.volume = v;
+      return;
+    }
+    if (phase !== "playing") return;
+    if (a.paused) { if (songT >= 0 && !a.ended && clock - accP.retry > 1) accStart(); return; }
+    if (a.readyState < 2 || a.seeking) return;
+    const d = a.currentTime - songT;
+    if (Math.abs(d) > 0.3) songT = a.currentTime; else songT += d * Math.min(1, dt * 4);
+  }
+
+  // ================= Main loop =================
+  let last = performance.now() / 1000, clock = 0;
+  function frame(ms) {
+    const tNow = ms / 1000;
+    const dt = Math.min(0.05, Math.max(0, tNow - last));
+    last = tNow; clock += dt;
+
+    const db = micDb();
+    const raw = levelFrom(db);
+    level += (raw - level) * (raw > level ? 0.45 : 0.1);
+    el.meter.style.width = (level * 100).toFixed(0) + "%";
+    const k = level > mood ? 1 - Math.exp(-dt * 4) : 1 - Math.exp(-dt * 0.55);
+    mood += (level - mood) * k;
+
+    if (phase === "playing") {
+      songT += dt * (speedPct / 100);
+      accSync(dt);
+      scoreStep(db);
+      if (songT >= current.tl.end) startEnding();
+    }
+    if (phase === "ending") endT += dt;
+    if (current && (phase === "ready" || phase === "playing" || phase === "paused")) { updateLyrics(songT); updateBanner(songT); }
+    if (phase === "ending" && current) updateLyrics(Math.min(songT, current.tl.end));
+    if (phase !== "playing") accSync(dt);
+
+    updateScene(clock, phase === "ending" || phase === "done" ? 0.92 : mood, dt);
+    updateShepherd(dt, clock);
+    updateLamb(dt, clock);
+    updateParts(dt, clock);
+    updateBlooms(dt);
+    requestAnimationFrame(frame);
+  }
+
+  // ================= Init =================
+  showView("empty");
+  applyCh();
+  playBtn.disabled = true; $("#restartBtn").disabled = true;
+  { const v = view(); L.x = (v.x0 + v.x1) / 2 - 40; }
+  requestAnimationFrame(frame);
+
+  // Testing hooks
+  window.sing = {
+    setDb: (v) => { dbOverride = v === null ? null : Number(v); },
+    begin: (m = "practice") => begin(m),
+    testSong: (text, id = "cs:test-song", extra) => {
+      if (!SONG_BY_ID[id]) SONG_BY_ID[id] = { book: "cs", num: "0", title: "Test Song", slug: "test", id };
+      store[id] = Object.assign({ text, speed: 100 }, extra); saveStore(); loadSong(id);
+    },
+    play: () => playBtn.click(),
+    jumpTo: (sec) => { songT = sec; if (phase === "playing") accStart(); },
+    setChallenges: (ids) => { current.tl.ch = ids.map((x) => (x ? CH_BY_ID[x] : null)); rowLine[0] = rowLine[1] = -1; bannerKey = null; },
+    lineQuality,
+    get score() { return { base: SC.baseDb, flowers: SC.flowers, max: SC.max, ref: refLevel(), lines: SC.lines.map((l) => ({ n: l.n, q: l.q, frames: l.f.length })) }; },
+    get acc() { return { active: accActive(), ok: accP.ok, t: accP.el ? accP.el.currentTime : null, paused: accP.el ? accP.el.paused : null, rate: accP.el ? accP.el.playbackRate : null }; },
+    get store() { return store; },
+    get tl() { return current && current.tl; },
+    get blooms() { return blooms.length; },
+    get state() { return { phase, songT, curWord, mood, level, lamb: L.state, shep: S.phase }; }
+  };
+})();
+</script>
+</body>
+</html>
