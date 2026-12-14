@@ -612,7 +612,17 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
         <textarea id="wordsText" placeholder="Paste the words here"></textarea>
       </div>
       <div class="step">
-        <h3>2. Piano <span class="opt">(optional)</span></h3>
+        <h3>2. Sheet music <span class="opt">(optional)</span></h3>
+        <p>Makes the ball bounce with the real rhythm of the tune. On the song’s page, tap <b>Download</b> and save the <b>Sheet Music</b> PDF, then choose it here.</p>
+        <div class="btn-row left">
+          <button class="btn small" id="sheetChoose">Choose the Sheet Music PDF</button>
+          <button class="btn small" id="sheetRemove" hidden>Remove it</button>
+        </div>
+        <input type="file" id="sheetFile" accept="application/pdf,.pdf" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+        <p class="status" id="sheetStatus"></p>
+      </div>
+      <div class="step">
+        <h3>3. Piano <span class="opt">(optional)</span></h3>
         <p>No pianist? On the song’s page, tap <b>Download</b> and save the <b>Accompaniment</b> MP3, then choose it here.</p>
         <div class="btn-row left">
           <button class="btn small" id="accChoose">Choose the Accompaniment MP3</button>
@@ -622,7 +632,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
         <p class="status" id="accStatus"></p>
       </div>
       <div class="step">
-        <h3>3. Timing</h3>
+        <h3>4. Timing</h3>
         <p>Tap once as each line starts, so the ball and the game know when to go. Takes as long as the song.</p>
         <div class="btn-row left"><button class="btn small" id="tapOpen">Tap the lines</button></div>
         <p class="status" id="tapStatus"></p>
@@ -1126,6 +1136,346 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
 
+  // ================= Sheet music reader =================
+  // Reads the melody from a Church sheet music PDF (made with Finale): noteheads, dots, flags and
+  // rests are music-font symbols; staff lines, stems, beams and barlines are drawn lines. The
+  // melody is the top voice of the staff with the verse words under it. Each note gets its beat
+  // (from the note shapes, checked against the barlines) and the syllable it carries in each verse.
+  const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+  let pdfjsReady = null;
+  function loadPdfjs() {
+    if (!pdfjsReady) pdfjsReady = new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = PDFJS + "pdf.min.js";
+      s.onload = () => { try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js"; res(window.pdfjsLib); } catch (e) { rej(e); } };
+      s.onerror = () => { pdfjsReady = null; rej(new Error("offline")); };
+      document.head.appendChild(s);
+    });
+    return pdfjsReady;
+  }
+  const MG = {
+    black: "œ", half: "˙", whole: "w",
+    dot: ".", flag1: "jJ", flag2: "rR",
+    rest: { "∑": -1, "": -1, "Ó": 2, "": 2, "Œ": 1, "": 1, "‰": 0.5, "": 0.5, "≈": 0.25, "": 0.25 },
+    gclef: "&", fclef: "?", common: "c", cut: "C",
+  };
+  const digitOf = (ch) => { const c = ch.charCodeAt(0); return c >= 48 && c <= 57 ? c - 48 : c >= 0xE080 && c <= 0xE089 ? c - 0xE080 : -1; };
+  const CHORDISH = /^\(?[A-G][#b♯♭]?(?:m|maj|min|dim|aug|sus|add|°|ø)?\d*(?:\/[A-G][#b♯♭]?)?\)?$|^\(?(?:m|maj|sus|\d{1,2})\)?$/;
+  let measureCtx = null;
+  function splitWords(it) {
+    // one PDF text run can hold several words; give each its own x from the run's width
+    const str = it.str, out = [];
+    if (!measureCtx) measureCtx = document.createElement("canvas").getContext("2d");
+    measureCtx.font = "100px Georgia, serif";
+    const full = measureCtx.measureText(str).width || 1;
+    const re = /\S+/g; let m;
+    while ((m = re.exec(str))) {
+      const a = measureCtx.measureText(str.slice(0, m.index)).width / full, b = measureCtx.measureText(str.slice(0, m.index + m[0].length)).width / full;
+      out.push({ text: m[0], x0: it.x + a * it.w, x1: it.x + b * it.w, y: it.y, size: it.size });
+    }
+    return out;
+  }
+  function pagePaths(ol, OPS) {
+    const segs = [], fills = [];
+    let m = [1, 0, 0, 1, 0, 0], lw = 1, pend = [];
+    const st = [];
+    const mul = (a, b) => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]];
+    const ap = (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+    for (let i = 0; i < ol.fnArray.length; i++) {
+      const f = ol.fnArray[i], a = ol.argsArray[i];
+      if (f === OPS.save) st.push([m, lw]);
+      else if (f === OPS.restore) { const s = st.pop(); if (s) { m = s[0]; lw = s[1]; } }
+      else if (f === OPS.transform) m = mul(a, m);
+      else if (f === OPS.setLineWidth) lw = a[0];
+      else if (f === OPS.constructPath) {
+        const ops = a[0], c = a[1], poly = [];
+        let k = 0, cur = null;
+        for (const op of ops) {
+          if (op === OPS.moveTo) { cur = [ap(c[k], c[k + 1])]; poly.push(cur); k += 2; }
+          else if (op === OPS.lineTo) { if (cur) cur.push(ap(c[k], c[k + 1])); k += 2; }
+          else if (op === OPS.curveTo) { if (cur) cur.push(ap(c[k + 4], c[k + 5])); k += 6; }
+          else if (op === OPS.curveTo2 || op === OPS.curveTo3) { if (cur) cur.push(ap(c[k + 2], c[k + 3])); k += 4; }
+          else if (op === OPS.rectangle) { const x = c[k], y = c[k + 1], w = c[k + 2], h = c[k + 3]; poly.push([ap(x, y), ap(x + w, y), ap(x + w, y + h), ap(x, y + h)]); k += 4; }
+        }
+        pend = poly;
+      } else if (f === OPS.stroke || f === OPS.closeStroke) { const w = lw * Math.hypot(m[0], m[1]); pend.forEach((p) => segs.push({ p, lw: w })); pend = []; }
+      else if (f === OPS.fill || f === OPS.eoFill || f === OPS.fillStroke || f === OPS.eoFillStroke || f === OPS.closeFillStroke) { pend.forEach((p) => fills.push({ p })); pend = []; }
+      else if (f === OPS.endPath) pend = [];
+    }
+    const box = (p) => { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; };
+    return { segs: segs.map((s) => Object.assign(box(s.p), { lw: s.lw })), fills: fills.map((f) => Object.assign(box(f.p), { p: f.p })) };
+  }
+  async function readSheetPdf(data) {
+    const lib = await loadPdfjs();
+    const doc = await lib.getDocument({ data, isEvalSupported: false }).promise;
+    const systems = [];
+    let tempo = null, meter = null;
+    for (let pn = 1; pn <= Math.min(doc.numPages, 6); pn++) {
+      const page = await doc.getPage(pn);
+      const tc = await page.getTextContent();
+      const ol = await page.getOperatorList();
+      const { segs, fills } = pagePaths(ol, lib.OPS);
+      // ---- which font is the music font ----
+      const fontName = (fn) => { try { return page.commonObjs.get(fn).name || ""; } catch (e) { return ""; } };
+      const heads = {};
+      tc.items.forEach((it) => { for (const ch of it.str) if (MG.black.includes(ch) || MG.half.includes(ch)) heads[it.fontName] = (heads[it.fontName] || 0) + 1; });
+      const musicFonts = new Set(Object.keys(heads).filter((k) => heads[k] >= 4 || /maestro|bravura|petrucci|sonata|opus(?!.*text)/i.test(fontName(k))));
+      const glyphs = [], texts = [];
+      tc.items.forEach((it) => {
+        if (!it.str || !it.transform) return;
+        const size = Math.hypot(it.transform[2], it.transform[3]), x = it.transform[4], y = it.transform[5];
+        if (musicFonts.has(it.fontName)) {
+          const chars = [...it.str].filter((c) => c !== " ");
+          if (!chars.length) return;
+          const n = chars.length, gw = n > 1 ? Math.min(it.width / n, size * 0.32) : it.width;
+          chars.forEach((ch, i) => glyphs.push({ ch, x: n > 1 ? x + (i * (it.width - gw)) / (n - 1) : x, y, size, w: gw }));
+        } else if (it.str.trim()) texts.push({ str: it.str, x, y, w: it.width, size, font: it.fontName });
+      });
+      if (!glyphs.length) continue;
+      // pieces of one word printed separately (a ligature like "fi" or "Th") join back up
+      texts.sort((a, b) => b.y - a.y || a.x - b.x);
+      for (let i = texts.length - 1; i > 0; i--) {
+        const a = texts[i - 1], b = texts[i], gap = b.x - (a.x + a.w);
+        if (Math.abs(a.y - b.y) < 0.5 && Math.abs(a.size - b.size) < 0.5 && gap > -0.8 && gap < a.size * 0.08 && !/\s$/.test(a.str) && !/^\s/.test(b.str)) {
+          a.str += b.str; a.w = b.x + b.w - a.x; texts.splice(i, 1);
+        }
+      }
+      const gSize = median(glyphs.map((g) => g.size));
+      // ---- staves: five evenly spaced horizontal lines ----
+      const hl = segs.filter((s) => s.y1 - s.y0 < 0.6 && s.x1 - s.x0 > 30).map((s) => ({ y: (s.y0 + s.y1) / 2, x0: s.x0, x1: s.x1 })).sort((a, b) => b.y - a.y);
+      const rows = [];
+      hl.forEach((l) => { const r = rows.find((q) => Math.abs(q.y - l.y) < 0.4 && l.x0 < q.x1 + 40 && l.x1 > q.x0 - 40); if (r) { r.x0 = Math.min(r.x0, l.x0); r.x1 = Math.max(r.x1, l.x1); } else rows.push(Object.assign({}, l)); });
+      rows.sort((a, b) => b.y - a.y);
+      const staves = [];
+      for (let i = 0; i + 4 < rows.length; i++) {
+        const five = rows.slice(i, i + 5), gaps = five.slice(1).map((r, k) => five[k].y - r.y), sp = mean(gaps);
+        if (sp > 2 && sp < 12 && gaps.every((g) => Math.abs(g - sp) < sp * 0.12) && five.every((r) => Math.abs(r.x0 - five[0].x0) < 6)) {
+          staves.push({ top: five[0].y, bot: five[4].y, sp, x0: five[0].x0, x1: five[0].x1 });
+          i += 4;
+        }
+      }
+      if (!staves.length) continue;
+      // ---- systems: staves joined by the line at their left edge ----
+      const sysOf = staves.map((_, i) => i);
+      const find = (i) => (sysOf[i] === i ? i : (sysOf[i] = find(sysOf[i])));
+      const verts = segs.filter((s) => s.x1 - s.x0 < 3 && s.y1 - s.y0 > 4);
+      staves.forEach((a, i) => staves.forEach((b, j) => {
+        if (j <= i || Math.abs(a.x0 - b.x0) > 3) return;
+        if (verts.some((v) => Math.abs(v.x0 - a.x0) < 3 && v.y1 >= a.bot - 0.5 && v.y0 <= b.top + 0.5) || fills.some((f) => f.x1 < a.x0 + 2 && f.x1 > a.x0 - 14 && f.y1 >= a.top - 2 && f.y0 <= b.bot + 2)) sysOf[find(j)] = find(i);
+      }));
+      const groups = {};
+      staves.forEach((s, i) => { (groups[find(i)] = groups[find(i)] || []).push(s); });
+      const lyricSize = median(texts.map((t) => Math.round(t.size * 2) / 2));
+      // ---- tempo and meter from the first page ----
+      if (!tempo) {
+        const t = texts.find((q) => /=\s*\d{2,3}/.test(q.str));
+        if (t) {
+          const m = t.str.match(/=\s*(\d{2,3})(?:\s*[–-]\s*(\d{2,3}))?/);
+          const note = glyphs.filter((g) => Math.abs(g.y - t.y) < 6 && g.x < t.x + 2 && g.x > t.x - 20).sort((a, b) => b.x - a.x);
+          let f = 1;
+          if (note.some((g) => "h".includes(g.ch))) f = 2;
+          if (note.some((g) => "e".includes(g.ch))) f = 0.5;
+          if (note.some((g) => g.ch === "." || g.ch === "" || g.ch === "")) f *= 1.5;
+          tempo = [Number(m[1]) * f, Number(m[2] || m[1]) * f];
+        }
+      }
+      Object.values(groups).sort((a, b) => b[0].top - a[0].top).forEach((sys) => {
+        sys.sort((a, b) => b.top - a.top);
+        const sp = median(sys.map((s) => s.sp));
+        const clefOf = (s) => { const g = glyphs.find((q) => q.x < s.x0 + 6 * sp && q.y <= s.top + sp && q.y >= s.bot - sp && (MG.gclef.includes(q.ch) || MG.fclef.includes(q.ch))); return g ? (MG.fclef.includes(g.ch) ? "F" : "G") : ""; };
+        // lyric rows between each staff and the one below it
+        const lyricRowsUnder = (si) => {
+          const s = sys[si], below = sys[si + 1], lo = below ? below.top + 0.5 * sp : s.bot - 14 * sp;
+          const toks = [];
+          texts.filter((t) => t.y < s.bot - 1.2 * sp && t.y > lo && t.x > s.x0 - 30 && t.x < s.x1 && t.size > lyricSize * 0.8 && t.size < lyricSize * 1.25).forEach((t) => splitWords(t).forEach((w) => toks.push(w)));
+          const rs = [];
+          toks.sort((a, b) => b.y - a.y).forEach((w) => { const r = rs.find((q) => Math.abs(q.y - w.y) < w.size * 0.35); if (r) r.toks.push(w); else rs.push({ y: w.y, toks: [w] }); });
+          return rs.filter((r) => {
+            const words = r.toks.filter((w) => !/^[-–—_]+$/.test(w.text) && !/^\d+\.$/.test(w.text));
+            return words.length >= 2 && words.filter((w) => CHORDISH.test(w.text)).length < words.length * 0.6;
+          }).sort((a, b) => b.y - a.y);
+        };
+        const cands = sys.map((s, i) => ({ i, rows: lyricRowsUnder(i), clef: clefOf(s), nextF: sys[i + 1] && clefOf(sys[i + 1]) === "F" })).filter((c) => c.rows.length);
+        if (!cands.length) return;
+        cands.sort((a, b) => (b.nextF && b.clef !== "F") - (a.nextF && a.clef !== "F") || b.rows.length - a.rows.length || a.i - b.i);
+        const pick = cands[0], st = sys[pick.i], next = sys[pick.i + 1], prev = sys[pick.i - 1];
+        const yHi = prev ? (prev.bot + st.top) / 2 : st.top + 8 * sp, yLo = next ? (st.bot + next.top) / 2 : st.bot - 8 * sp;
+        const mine = glyphs.filter((g) => g.y <= yHi && g.y >= yLo && g.x > st.x0 - 2 && g.x < st.x1 + 2);
+        const firstNoteX = Math.min(...mine.filter((g) => MG.black.includes(g.ch) || MG.half.includes(g.ch) || MG.whole.includes(g.ch)).map((g) => g.x), st.x1);
+        if (!meter) {
+          const ds = mine.filter((g) => g.x < firstNoteX && digitOf(g.ch) >= 0).sort((a, b) => b.y - a.y);
+          if (ds.length >= 2) meter = [digitOf(ds[0].ch), digitOf(ds[ds.length - 1].ch)];
+          else if (mine.some((g) => g.x < firstNoteX && MG.common.includes(g.ch))) meter = [4, 4];
+          else if (mine.some((g) => g.x < firstNoteX && MG.cut.includes(g.ch))) meter = [2, 2];
+        }
+        systems.push({ st, sp, gSize, mine, rows: pick.rows, segs, fills, verts });
+      });
+    }
+    if (!systems.length) throw new Error("no staves");
+    return buildMelody(systems, meter || [4, 4], tempo);
+  }
+  function buildMelody(systems, meter, tempo) {
+    const mLen = (meter[0] * 4) / meter[1];
+    const events = [];
+    let S = 0, mId = 0;
+    systems.forEach((sy, sysIdx) => {
+      const { st, sp, mine, segs, fills, verts } = sy;
+      const isOf = (set) => (g) => set.includes(g.ch);
+      const heads = mine.filter((g) => g.size > sy.gSize * 0.8 && (MG.black.includes(g.ch) || MG.half.includes(g.ch) || MG.whole.includes(g.ch)))
+        .map((g) => ({ x: g.x, y: g.y, w: g.w || sp * 1.2, kind: MG.black.includes(g.ch) ? 1 : MG.half.includes(g.ch) ? 2 : 4 }));
+      const lwStem = median(verts.filter((v) => v.y1 - v.y0 < 9 * sp).map((v) => v.lw)) || 0.4;
+      const stems = verts.filter((v) => v.y1 - v.y0 > 1.8 * sp && v.y1 - v.y0 < 12 * sp && v.lw < lwStem * 1.12 && v.y1 > st.bot - 9 * sp && v.y0 < st.top + 9 * sp);
+      const bars = verts.filter((v) => v.lw >= lwStem * 1.12 || (v.y1 >= st.top - 0.3 && v.y0 <= st.bot + 0.3 && !stems.includes(v)))
+        .filter((v) => v.y1 >= st.top - 0.5 && v.y0 <= st.bot + 0.5 && v.x0 > st.x0 + 4).map((v) => (v.x0 + v.x1) / 2).sort((a, b) => a - b)
+        .filter((x, i, a) => i === 0 || x - a[i - 1] > 1.5 * sp);
+      // chords: noteheads sharing a stem
+      const chords = [];
+      heads.forEach((h) => {
+        let best = null, bd = 1e9;
+        stems.forEach((s) => {
+          const sx = (s.x0 + s.x1) / 2;
+          if (sx < h.x - 0.6 || sx > h.x + h.w + 0.6) return;
+          if (h.y < s.y0 - 0.7 * sp || h.y > s.y1 + 0.7 * sp) return;
+          const d = Math.min(Math.abs(h.y - s.y0), Math.abs(h.y - s.y1));
+          if (d < bd) { bd = d; best = s; }
+        });
+        if (h.kind === 4) best = null;
+        let c = chords.find((q) => (best ? q.stem === best : !q.stem && Math.abs(q.x - h.x) < h.w * 0.6));
+        if (!c) { c = { stem: best, heads: [], x: h.x }; chords.push(c); }
+        c.heads.push(h);
+      });
+      chords.forEach((c) => {
+        c.top = Math.max(...c.heads.map((h) => h.y)); c.lo = Math.min(...c.heads.map((h) => h.y));
+        c.x = Math.min(...c.heads.map((h) => h.x)); c.xr = Math.max(...c.heads.map((h) => h.x + h.w));
+        c.kind = Math.min(...c.heads.map((h) => h.kind));
+        let d = c.kind;
+        if (c.stem) {
+          const sx = (c.stem.x0 + c.stem.x1) / 2;
+          c.up = c.stem.y1 > c.top + sp;
+          const end = c.up ? c.stem.y1 : c.stem.y0;
+          if (c.kind === 1) {
+            const beams = fills.filter((f) => f.x0 <= sx + 0.8 && f.x1 >= sx - 0.8 && f.x1 - f.x0 > sp * 0.9 && f.y1 - f.y0 < sp * 4).filter((f) => {
+              const yc = beamY(f, sx);
+              return yc !== null && (c.up ? yc <= end + 0.6 && yc >= end - 2.6 * sp : yc >= end - 0.6 && yc <= end + 2.6 * sp);
+            });
+            let n = beams.length;
+            const flags = mine.filter((g) => Math.abs(g.x - sx) < sp * 0.9 && Math.abs(g.y - end) < sp * 3.5);
+            if (flags.some((g) => MG.flag2.includes(g.ch))) n = Math.max(n, 2);
+            else if (flags.some((g) => MG.flag1.includes(g.ch))) n = Math.max(n, 1);
+            d = 1 / Math.pow(2, Math.min(n, 3));
+          }
+        } else c.up = null;
+        const dot = mine.some((g) => MG.dot.includes(g.ch) && g.x > c.xr - 0.3 && g.x < c.xr + 2.4 * sp && c.heads.some((h) => Math.abs(g.y - h.y) < sp * 0.75));
+        c.d = dot ? d * 1.5 : d;
+      });
+      const rests = mine.filter((g) => MG.rest[g.ch] !== undefined && g.size > sy.gSize * 0.8 && g.y <= st.top + 2 * sp && g.y >= st.bot - 2 * sp)
+        .map((g) => ({ x: g.x, xr: g.x + (g.w || sp), d: MG.rest[g.ch] < 0 ? mLen : MG.rest[g.ch], rest: true }));
+      rests.forEach((r) => { if (mine.some((g) => MG.dot.includes(g.ch) && g.x > r.xr - 0.3 && g.x < r.xr + 2 * sp)) r.d *= 1.5; });
+      // columns of things that start together, left to right
+      const things = chords.concat(rests).sort((a, b) => a.x - b.x);
+      const cols = [];
+      things.forEach((t) => { const c = cols.length && cols[cols.length - 1]; if (c && t.x < c.x + sp * 1.45) c.items.push(t); else cols.push({ x: t.x, items: [t] }); });
+      // two clocks: the melody (top voice) and the other voice on this staff
+      let A = S, mHas = false;
+      const closeMeasure = () => { if (mHas) mId++; mHas = false; A = S; };
+      const emit = (e) => { e.b = S; e.m = mId; e.sy = sysIdx; S += e.d; events.push(e); mHas = true; };
+      let bi = 0;
+      cols.forEach((col) => {
+        while (bi < bars.length && bars[bi] < col.x) { closeMeasure(); bi++; }
+        const notes = col.items.filter((t) => !t.rest), rs = col.items.filter((t) => t.rest);
+        const ups = notes.filter((c) => c.up === true), others = notes.filter((c) => c.up !== true);
+        const step = (c) => Math.round((c.top - st.bot) / (sp / 2));
+        const note = (c) => ({ d: c.d, p: step(c), x: c.x, xr: c.xr });
+        if (ups.length) {
+          const c = ups.sort((a, b) => b.top - a.top)[0];
+          if (others.length) { A = S + Math.min(...others.map((o) => o.d)); emit(note(c)); }
+          else if (rs.length) { A = S + rs[0].d; emit(note(c)); }
+          else { const sync = A <= S + 0.01; emit(note(c)); if (sync) A = S; }
+        } else if (others.length) {
+          const c = others.sort((a, b) => b.top - a.top)[0];
+          if (rs.length) { A = Math.max(A, S) + c.d; emit({ d: rs[0].d, rest: true, x: rs[0].x, xr: rs[0].xr }); }
+          else if (A < S - 0.01) A += c.d; // the other voice moves while the melody holds
+          else { emit(note(c)); A = S; }
+        } else if (rs.length) {
+          if (A < S - 0.01) A += rs[0].d; else { emit({ d: rs[0].d, rest: true, x: rs[0].x, xr: rs[0].xr }); A = S; }
+        }
+      });
+      closeMeasure();
+      // words: each syllable to the nearest melody note under it, in order
+      const sysEv = events.filter((e) => e.sys === undefined);
+      sysEv.forEach((e) => { e.sys = systems.indexOf(sy); e.syl = []; e.hy = []; });
+      const notesHere = sysEv.filter((e) => !e.rest);
+      sy.rows.forEach((r, ri) => {
+        const toks = r.toks.slice().sort((a, b) => a.x0 - b.x0);
+        const syls = [];
+        toks.forEach((t, i) => {
+          if (/^\d+\.$/.test(t.text)) return;
+          if (/^[-–—]+$/.test(t.text)) { if (syls.length) syls[syls.length - 1].hy = true; return; }
+          if (/^_+$/.test(t.text)) return;
+          // "Come,Thou": two syllables printed without a space
+          // a letter the font couldn't name (often a "Th" or "fi" ligature) becomes a wildcard
+          t.text = t.text.replace(/!(?=[A-Za-z’'])/g, "\uFFFD").replace(/\uFB01/g, "fi").replace(/\uFB02/g, "fl");
+          const parts = t.text.split(/(?<=[,;:!?])(?=[A-Za-z\uFFFD])/);
+          const len = t.text.length;
+          let off = 0;
+          parts.forEach((p, k) => {
+            const a = t.x0 + ((t.x1 - t.x0) * off) / len, b = t.x0 + ((t.x1 - t.x0) * (off + p.length)) / len;
+            off += p.length;
+            let text = p, hy = false;
+            if (/[-–]$/.test(text) && text.length > 1) { text = text.replace(/[-–]+$/, ""); hy = true; }
+            syls.push({ text, cx: (a + b) / 2, hy });
+          });
+        });
+        let j = 0;
+        syls.forEach((s) => {
+          let best = -1, bd = 1e9;
+          for (let k = j; k < notesHere.length; k++) {
+            const e = notesHere[k], d = Math.abs((e.x + e.xr) / 2 - s.cx);
+            if (d < bd) { bd = d; best = k; } else if ((e.x + e.xr) / 2 > s.cx) break;
+          }
+          if (best < 0 || bd > sp * 5) return;
+          notesHere[best].syl[ri] = s.text; notesHere[best].hy[ri] = s.hy;
+          j = best + 1;
+        });
+      });
+      sysEv.forEach((e) => { e.rows = sy.rows.length; });
+    });
+    // every measure should add up to the time signature. One at the start or end of a line of
+    // music may be short (a pickup, or a measure split across two lines), but never long.
+    let fixes = 0, b = 0;
+    const nM = events.length ? events[events.length - 1].m + 1 : 0;
+    const byM = []; events.forEach((e) => (byM[e.m] = byM[e.m] || []).push(e));
+    for (let m = 0; m < nM; m++) {
+      const es = byM[m]; if (!es) continue;
+      const got = es.reduce((a, e) => a + e.d, 0), sy = es[0].sy;
+      const edge = m === 0 || m === nM - 1 || !byM[m - 1] || byM[m - 1][0].sy !== sy || !byM[m + 1] || byM[m + 1][0].sy !== sy;
+      if (got > mLen + 0.01 || (!edge && got < mLen - 0.01)) { es.forEach((e) => { e.d *= mLen / got; }); fixes++; }
+    }
+    events.forEach((e) => { e.b = b; b += e.d; });
+    const verses = Math.max(1, ...events.map((e) => e.rows || 1));
+    const ev = events.map((e) => {
+      const o = { b: Math.round(e.b * 1000) / 1000, d: Math.round(e.d * 1000) / 1000 };
+      if (e.rest) o.r = 1; else o.p = e.p;
+      if (e.syl && e.syl.some(Boolean)) {
+        o.s = []; o.h = [];
+        for (let v = 0; v < verses; v++) { const ri = e.rows >= verses ? v : e.rows === 1 ? 0 : Math.min(v, e.rows - 1); o.s.push(e.syl[ri] || ""); o.h.push(e.hy[ri] ? 1 : 0); }
+      }
+      return o;
+    });
+    const lyricNotes = ev.filter((e) => e.s).length;
+    if (lyricNotes < 4) throw new Error("no words");
+    return { v: 1, meter, tempo, verses, ev, fixes, measures: nM };
+  }
+  function beamY(f, x) {
+    // a beam is a slanted band: the middle of its left and right ends, followed across
+    const p = f.p; if (!p || p.length < 3) return (f.y0 + f.y1) / 2;
+    const xs = p.map((q) => q[0]), xl = Math.min(...xs), xr = Math.max(...xs);
+    const L = p.filter((q) => q[0] < xl + 0.5), R = p.filter((q) => q[0] > xr - 0.5);
+    if (!L.length || !R.length || xr - xl < 0.5) return (f.y0 + f.y1) / 2;
+    const yl = mean(L.map((q) => q[1])), yr = mean(R.map((q) => q[1]));
+    return yl + ((yr - yl) * clamp((x - xl) / (xr - xl))) ;
+  }
+
   // ================= Storage =================
   // One entry per song id: { text, speed, lines: [ms each line starts], end: ms singing ends, shift: ms,
   //   timedWithAudio, hasAcc, accName, playAcc, best }. Words and timing stay in this browser only.
@@ -1165,37 +1515,227 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     });
     return lines;
   }
+  // ---- Sheet music timing: match the pasted words to the melody's syllables ----
+  const normW = (t) => String(t).toLowerCase().replace(/[’'`]/g, "").replace(/[^a-z�]/g, "");
+  function editDist(a, b) {
+    const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      let prev = d[0]; d[0] = i;
+      for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+    }
+    return d[b.length];
+  }
+  function wordSim(p, s) {
+    if (s.wild) return s.syls.length === p.syl ? 0.5 : 0.1;
+    const a = p.n, b = s.n;
+    if (!a || !b) return -0.8;
+    if (a === b) return 2;
+    if (b.includes("�") && new RegExp("^" + b.split("�").join("[a-z]{1,3}") + "$").test(a)) return 2;
+    if (Math.min(a.length, b.length) >= 3 && editDist(a, b) <= (Math.max(a.length, b.length) >= 6 ? 2 : 1)) return 1.2;
+    return -0.8;
+  }
+  // the melody sung through once per verse, then once more (with any words) for verses not printed
+  // between the staves, like a fourth verse printed under the music
+  function sheetWords(sc) {
+    const ev = sc.ev, out = [];
+    const f = ev.findIndex((e) => e.s), lastE = ev[ev.length - 1];
+    if (f < 0) return out;
+    const passLen = lastE.b + lastE.d - ev[f].b;
+    for (let pass = 0; pass <= sc.verses; pass++) {
+      const wild = pass === sc.verses, v = wild ? 0 : pass, off = pass * passLen;
+      let cur = null, lastSyl = null;
+      ev.forEach((e) => {
+        if (!e.s || !e.s[v]) { if (e.r) lastSyl = null; else if (lastSyl) lastSyl.d += e.d; return; }
+        const syl = { b: e.b + off, d: e.d, p: e.p };
+        if (cur && cur.cont) { cur.syls.push(syl); cur.n += normW(e.s[v]); }
+        else { cur = { n: normW(e.s[v]), syls: [syl], wild: wild && !e.s.every((x) => x === e.s[0]) }; out.push(cur); }
+        cur.cont = !!e.h[v]; lastSyl = syl;
+      });
+    }
+    return out;
+  }
+  // lines up the pasted words with the sheet music's words. Skipping a run of words costs more to
+  // start than to continue, so a skipped chorus is skipped in one piece.
+  function alignWords(P, S) {
+    const N = P.length, M = S.length, W = M + 1, NEG = -1e9;
+    const OS = -1.2, ES = -0.25, OP = -1.2, EP = -0.6;
+    const mk = () => new Float32Array((N + 1) * W).fill(NEG), A = [mk(), mk(), mk()], T = [new Uint8Array((N + 1) * W), new Uint8Array((N + 1) * W), new Uint8Array((N + 1) * W)];
+    // state 0: word matched, 1: a sheet word skipped, 2: a pasted word skipped
+    A[0][0] = 0;
+    for (let j = 1; j <= M; j++) { A[1][j] = 0; T[1][j] = 1; }
+    for (let i = 1; i <= N; i++) { A[2][i * W] = OP + (i - 1) * EP; T[2][i * W] = i === 1 ? 0 : 2; }
+    const best3 = (k, add) => { let bs = 0, bv = A[0][k] + add[0]; for (let s = 1; s < 3; s++) if (A[s][k] + add[s] > bv) { bv = A[s][k] + add[s]; bs = s; } return [bv, bs]; };
+    for (let i = 1; i <= N; i++) for (let j = 1; j <= M; j++) {
+      const k = i * W + j;
+      let r = best3((i - 1) * W + j - 1, [0, 0, 0]); A[0][k] = r[0] + wordSim(P[i - 1], S[j - 1]); T[0][k] = r[1];
+      r = best3(i * W + j - 1, [OS, ES, OS]); A[1][k] = r[0]; T[1][k] = r[1];
+      r = best3((i - 1) * W + j, [OP, OP, EP]); A[2][k] = r[0]; T[2][k] = r[1];
+    }
+    let j = 0, st = 0, bv = NEG;
+    for (let q = 0; q <= M; q++) for (let s = 0; s < 3; s++) if (A[s][N * W + q] > bv) { bv = A[s][N * W + q]; j = q; st = s; }
+    const match = new Array(N).fill(-1);
+    let i = N;
+    while (i > 0) {
+      const k = i * W + j, prev = T[st][k];
+      if (st === 0) { if (wordSim(P[i - 1], S[j - 1]) > 0) match[i - 1] = j - 1; i--; j--; }
+      else if (st === 1) j--;
+      else i--;
+      st = prev;
+    }
+    return match;
+  }
+  // fills in w.sb (beat of each syllable), w.sd (how long each is held) and w.sp (how high), and
+  // marks the lines the sheet music can time. Returns how many of the words it found.
+  function sheetPlan(lines, sc) {
+    const S = sheetWords(sc), P = [];
+    lines.forEach((ln, li) => ln.words.forEach((w, wi) => P.push({ li, wi, n: normW(w.text), syl: w.syl })));
+    if (!S.length || !P.length) return { hits: 0, total: P.length, frac: 0 };
+    const match = alignWords(P, S);
+    let hits = 0;
+    P.forEach((p, i) => {
+      if (match[i] < 0) return;
+      const s = S[match[i]], w = lines[p.li].words[p.wi];
+      let syls = s.syls.map((x) => Object.assign({}, x));
+      if (s.wild && syls.length !== p.syl) {
+        if (p.syl < syls.length) { const endB = syls[syls.length - 1].b + syls[syls.length - 1].d; syls = syls.slice(0, p.syl); syls[syls.length - 1].d = endB - syls[syls.length - 1].b; }
+        else { const L = syls.pop(), k = p.syl - syls.length; for (let q = 0; q < k; q++) syls.push({ b: L.b + (L.d * q) / k, d: L.d / k, p: L.p }); }
+      }
+      w.sb = syls.map((x) => x.b); w.sd = syls.map((x) => x.d); w.sp = syls.map((x) => x.p); w.syl = syls.length;
+      w.sj = match[i]; w.wild = s.wild;
+      if (!s.wild) hits++;
+    });
+    // a verse that isn't printed between the staves: its words don't line up with the printed
+    // ones word for word, so lay its syllables over the melody's notes one by one
+    lines.forEach((ln) => {
+      const ws = ln.words.filter((w) => w.sb);
+      if (!ws.length || !ws.every((w) => w.wild)) return;
+      const notes = [];
+      for (let j = ws[0].sj; j <= ws[ws.length - 1].sj; j++) S[j].syls.forEach((x) => notes.push(x));
+      const nsy = (t) => t.split(/[-–—]/).filter(Boolean).reduce((a, x) => a + sylCount(x), 0) || 1;
+      const k = ln.words.reduce((n, w) => n + nsy(w.text), 0);
+      let q = 0;
+      ln.words.forEach((w) => {
+        w.syl = nsy(w.text); w.sb = []; w.sd = []; w.sp = [];
+        for (let t = 0; t < w.syl; t++, q++) {
+          if (k === notes.length) { w.sb.push(notes[q].b); w.sd.push(notes[q].d); w.sp.push(notes[q].p); }
+          else { const a = notes[0].b, z = notes[notes.length - 1].b, st = k > 1 ? (z - a) / (k - 1) : 1; w.sb.push(a + q * st); w.sd.push(st); w.sp.push(null); }
+        }
+      });
+    });
+    lines.forEach((ln) => {
+      const ws = ln.words, got = ws.filter((w) => w.sb).length;
+      ln.sheet = got > 0 && got >= ws.length / 2;
+      if (!ln.sheet) { ws.forEach((w) => { delete w.sb; delete w.sd; delete w.sp; }); return; }
+      // a word the sheet music didn't have goes evenly between its neighbours
+      for (let a = 0; a < ws.length; a++) {
+        if (ws[a].sb) continue;
+        let b = a; while (b < ws.length && !ws[b].sb) b++;
+        const run = ws.slice(a, b), k = run.reduce((n, w) => n + w.syl, 0), pw = ws[a - 1], nw = ws[b];
+        const start = pw ? pw.sb[pw.sb.length - 1] : nw.sb[0] - k, stop = nw ? nw.sb[0] : pw.sb[pw.sb.length - 1] + k + 1;
+        const step = Math.max(0.25, (stop - start) / (k + 1));
+        let q = 1;
+        run.forEach((w) => { w.sb = []; w.sd = []; w.sp = null; for (let s = 0; s < w.syl; s++) { w.sb.push(start + q * step); w.sd.push(step); q++; } });
+        a = b - 1;
+      }
+      // keep every word after the one before it
+      let lastB = -Infinity;
+      ws.forEach((w) => w.sb.forEach((b, s) => { if (b <= lastB) w.sb[s] = lastB + 0.25; lastB = w.sb[s]; }));
+    });
+    return { hits, total: P.length, frac: hits / P.length };
+  }
+  const okSheet = (sc) => !!(sc && Array.isArray(sc.ev) && sc.verses >= 1 && Array.isArray(sc.meter) && sc.ev.every((e) => e && isFinite(e.b) && isFinite(e.d) && (!e.s || (Array.isArray(e.s) && Array.isArray(e.h) && e.s.length >= sc.verses))));
+  function sheetTempo(sc) { const t = sc && sc.tempo; return clamp(t ? (t[0] + t[1]) / 2 : 90, 40, 200); }
   const BEAT = 0.6; // seconds per syllable at 100% speed, before the lines are tapped
-  // One tap per line. Inside a line the syllables are spaced evenly, with the last one held a
-  // little longer and a short breath before the next line. A long gap (a piano interlude) is left
-  // as a pause instead of stretching the words across it.
+  // One tap per line. With sheet music, the words inside a line follow the melody's rhythm.
+  // Without it, the syllables are spaced evenly, with the last one held a little longer and a
+  // short breath before the next line. A long gap (a piano interlude) is left as a pause.
   function buildTimeline(entry) {
     const lines = parseLyrics(entry.text);
     const nSyl = (ln) => ln.words.reduce((a, w) => a + w.syl, 0);
     const tapped = Array.isArray(entry.lines) && entry.lines.length === lines.length && lines.length > 0 && entry.end > 0;
+    const sc = okSheet(entry.sheet) ? entry.sheet : null;
+    const plan = sc ? sheetPlan(lines, sc) : null;
+    const useSheet = !!(plan && plan.frac >= 0.4);
+    if (!useSheet) lines.forEach((ln) => { ln.sheet = false; });
+    // nSyl must come after the plan: the sheet music can change how many syllables a word has
     let starts = [], end = 0;
     if (tapped) {
       const sh = (entry.shift || 0) / 1000;
       starts = entry.lines.map((ms) => ms / 1000 + sh); end = entry.end / 1000 + sh;
-    } else {
+    }
+    const lastBeat = (ln) => { const w = ln.words[ln.words.length - 1]; return w.sb[w.sb.length - 1] + Math.min(w.sd[w.sd.length - 1], 4); };
+    const firstBeat = (ln) => ln.words[0].sb[0];
+    let spb0 = BEAT, rates = [];
+    if (useSheet) {
+      spb0 = 60 / sheetTempo(sc);
+      if (tapped) {
+        // seconds per beat in each line, from the taps
+        lines.forEach((ln, i) => {
+          if (!ln.sheet) return;
+          const nx = lines[i + 1], b0 = firstBeat(ln);
+          if (nx && nx.sheet && firstBeat(nx) > b0 + 0.4) rates[i] = (starts[i + 1] - starts[i]) / (firstBeat(nx) - b0);
+          else if (!nx && lastBeat(ln) > b0 + 0.4) rates[i] = (end - starts[i]) / (lastBeat(ln) - b0);
+        });
+        const good = rates.filter((r) => r > 0.1 && r < 3);
+        const med = good.length ? median(good) : spb0;
+        lines.forEach((ln, i) => { const r = rates[i]; rates[i] = r > med * 0.72 && r < med * 1.4 ? r : med; });
+        spb0 = med;
+      } else {
+        // untapped: lines follow the beats at the tempo printed on the music
+        let cursor = 0, off = null;
+        lines.forEach((ln, i) => {
+          if (ln.sheet) {
+            if (off === null) off = -firstBeat(ln) * spb0;
+            let t = firstBeat(ln) * spb0 + off;
+            if (i > 0 && t < cursor - 0.02) { off += cursor + spb0 - t; t = cursor + spb0; }
+            starts.push(t); cursor = t + (lastBeat(ln) - firstBeat(ln)) * spb0;
+          } else {
+            const t = i ? cursor + spb0 : 0; starts.push(t); cursor = t + nSyl(ln) * spb0;
+          }
+          rates[i] = spb0;
+        });
+        end = cursor;
+      }
+    } else if (!tapped) {
       let t = 0;
       lines.forEach((ln, i) => { if (ln.verseStart) t += BEAT * 2; starts.push(t); t += (nSyl(ln) + (i < lines.length - 1 ? 1 : 0)) * BEAT; });
       end = t;
     }
     const units = lines.map((ln, i) => ((i + 1 < lines.length ? starts[i + 1] : end) - starts[i]) / (nSyl(ln) + (i + 1 < lines.length ? 2 : 1)));
-    const med = tapped ? Math.max(0.12, median(units)) : BEAT;
+    const evenOnes = units.filter((u, i) => !lines[i].sheet);
+    const med = useSheet ? spb0 : tapped ? Math.max(0.12, median(units)) : BEAT;
     let beat = med;
-    if (tapped) { while (beat < 0.43) beat *= 2; while (beat > 1.0) beat /= 2; }
+    if (tapped || useSheet) { while (beat < 0.4) beat *= 2; while (beat > 1.2) beat /= 2; }
     const words = [];
     lines.forEach((ln, li) => {
-      const u = tapped ? clamp(units[li], 0.08, med * 1.8) : BEAT;
       const next = li + 1 < lines.length ? starts[li + 1] : end;
-      ln.start = starts[li]; ln.unit = u; ln.nSyl = nSyl(ln);
+      ln.start = starts[li]; ln.nSyl = nSyl(ln);
       let t = starts[li];
-      ln.words.forEach((w, wi) => { words.push({ text: w.text, syl: w.syl, line: li, first: wi === 0, last: wi === ln.words.length - 1, start: t }); t += w.syl * u; });
-      ln.sungEnd = Math.min(t + u, Math.max(next, ln.start + 0.2));
+      if (ln.sheet) {
+        const b0 = firstBeat(ln), lb = ln.words[ln.words.length - 1];
+        let r = rates[li] || spb0;
+        // the last syllable has to start before the next line does
+        const lastOn = lb.sb[lb.sb.length - 1] - b0;
+        if (li + 1 < lines.length && lastOn > 0 && starts[li] + lastOn * r > next - 0.12) r = Math.max(0.05, (next - 0.12 - starts[li]) / lastOn);
+        ln.unit = r;
+        ln.words.forEach((w, wi) => {
+          const ons = w.sb.map((b) => starts[li] + (b - b0) * r);
+          words.push({ text: w.text, syl: w.syl, line: li, first: wi === 0, last: wi === ln.words.length - 1, start: ons[0], ons, pit: w.sp && w.sp.every((p) => typeof p === "number") ? w.sp : null });
+        });
+        t = starts[li] + (lastBeat(ln) - b0) * r;
+        ln.sungEnd = Math.min(t, Math.max(next, ln.start + 0.2));
+      } else {
+        const u = tapped ? clamp(units[li], 0.08, (evenOnes.length ? median(evenOnes) : med) * 1.8) : useSheet ? spb0 : BEAT;
+        ln.unit = u;
+        ln.words.forEach((w, wi) => {
+          const ons = []; for (let k = 0; k < w.syl; k++) ons.push(t + k * u);
+          words.push({ text: w.text, syl: w.syl, line: li, first: wi === 0, last: wi === ln.words.length - 1, start: t, ons, pit: null });
+          t += w.syl * u;
+        });
+        ln.sungEnd = Math.min(t + u, Math.max(next, ln.start + 0.2));
+      }
     });
-    return { lines, words, end, beat, tapped, ch: lines.map(() => null) };
+    return { lines, words, end, beat, tapped, sheet: useSheet, match: plan, ch: lines.map(() => null) };
   }
 
   // ================= Microphone & loudness =================
@@ -1296,7 +1836,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     if (!ids.length) { const p = document.createElement("p"); p.className = "note"; p.textContent = "No songs yet. Tap “Add a song” to set one up."; mineEl.appendChild(p); }
     ids.forEach((id) => {
       const e = store[id], timed = Array.isArray(e.lines);
-      const chip = e.hasAcc && e.timedWithAudio ? "With piano" : timed ? "Ready" : "Steady beat";
+      const chip = e.hasAcc && e.timedWithAudio ? "With piano" : timed ? "Ready" : e.sheet ? "Sheet music" : "Steady beat";
       mineEl.appendChild(songItem(SONG_BY_ID[id], chip, timed ? "ready" : "add", () => { closeSheet("pickSheet"); loadSong(id); }));
     });
   }
@@ -1345,14 +1885,58 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     $("#accStatus").classList.remove("todo");
     $("#accRemove").hidden = !e.hasAcc;
     $("#accChoose").textContent = e.hasAcc ? "Choose a different MP3" : "Choose the Accompaniment MP3";
+    renderSheetStatus();
     const tapped = isTapped(e), ts = $("#tapStatus");
-    ts.textContent = !tapped ? "Not yet. Until you tap, the ball uses a steady beat."
+    ts.textContent = !tapped ? (e.sheet ? "Not yet. Until you tap, the ball follows the sheet music at the speed printed on it." : "Not yet. Until you tap, the ball uses a steady beat.")
       : e.timedWithAudio && e.hasAcc ? "✓ Tapped with the piano. The piano will play along."
       : e.hasAcc ? "Tapped without the piano. Tap again with the piano playing so it can play along."
       : "✓ Tapped.";
     ts.classList.toggle("todo", !tapped || (e.hasAcc && !e.timedWithAudio));
     $("#tapOpen").textContent = tapped ? "Tap the lines again" : "Tap the lines";
   }
+  // how well the words in the box match the sheet music's words
+  function renderSheetStatus(busy) {
+    const e = store[setupId] || {}, st = $("#sheetStatus");
+    $("#sheetRemove").hidden = !e.sheet || !!busy;
+    $("#sheetChoose").disabled = !!busy;
+    $("#sheetChoose").textContent = e.sheet ? "Choose a different PDF" : "Choose the Sheet Music PDF";
+    st.classList.remove("todo");
+    if (busy) { st.textContent = busy; return; }
+    if (!e.sheet) { st.textContent = "None yet. Without it, the ball spaces the words evenly."; return; }
+    const sc = e.sheet, notes = sc.ev.filter((x) => !x.r).length;
+    let txt = "Read the tune: " + notes + " notes in " + sc.meter[0] + "/" + sc.meter[1] + (sc.verses > 1 ? ", " + sc.verses + " verses" : "") + ".";
+    const lines = parseLyrics($("#wordsText").value);
+    if (lines.length) {
+      const m = sheetPlan(lines, sc), pct = Math.round(m.frac * 100);
+      if (m.frac >= 0.4) txt = "✓ " + txt + " " + pct + "% of your words match it, so the ball will follow the tune.";
+      else { txt += " Only " + pct + "% of your words match it. Check that it’s the same song as the words in step 1."; st.classList.add("todo"); }
+    }
+    st.textContent = txt;
+  }
+  $("#wordsText").addEventListener("change", () => { if (setupId) renderSheetStatus(); });
+  $("#sheetChoose").addEventListener("click", () => $("#sheetFile").click());
+  $("#sheetFile").addEventListener("change", async (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (!f) return;
+    const id = setupId;
+    renderSheetStatus("Reading the notes…");
+    let sc = null, why = "";
+    try { sc = await readSheetPdf(await f.arrayBuffer()); }
+    catch (err) {
+      why = err && err.message === "offline" ? "Couldn’t load the music reader. Check the internet connection and try again."
+        : "Couldn’t find notes and words in that PDF. Choose the Sheet Music PDF from the song’s page (some PDFs are a picture of the page, which can’t be read).";
+    }
+    if (!store[id]) store[id] = { text: $("#wordsText").value, speed: 100 };
+    if (sc) { store[id].sheet = sc; store[id].sheetName = f.name; if (!saveStore()) toast("This browser won't save the sheet music, so it'll be gone after you close the page."); }
+    if (setupId === id) { renderSetup(); if (why) { $("#sheetStatus").textContent = why; $("#sheetStatus").classList.add("todo"); } }
+    if (sc && current && current.id === id && phase !== "playing") { current.tl = buildTimeline(store[id]); resetSong(); updateTools(); }
+  });
+  $("#sheetRemove").addEventListener("click", () => {
+    const e = store[setupId]; if (!e) return;
+    delete e.sheet; delete e.sheetName; saveStore(); renderSetup();
+    if (current && current.id === setupId && phase !== "playing") { current.tl = buildTimeline(e); resetSong(); updateTools(); }
+  });
   function saveSetupWords() {
     const text = $("#wordsText").value, lines = parseLyrics(text), msg = $("#setupMsg");
     if (!lines.length) { msg.textContent = "Paste the song’s words first (step 1)."; msg.hidden = false; return false; }
@@ -1579,7 +2163,8 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
     const sr = stageEl.getBoundingClientRect(), r = sp.getBoundingClientRect();
     return { x: r.left - sr.left + r.width * frac, y: r.top - sr.top, w: r.width };
   }
-  // one hop per syllable; at the end of a line the ball waits, then hops to the next line in about a beat
+  // one hop per syllable. On a long note the ball waits, then hops to the next syllable in about a
+  // beat (or less, for quick notes). With sheet music it hops a little higher when the tune goes up.
   function placeBall(T) {
     const tl = current.tl, words = tl.words;
     let from, to, p, hopH = 26;
@@ -1589,22 +2174,24 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       p = phase === "ready" ? 0 : ((((T - words[0].start) / tl.beat) % 1) + 1) % 1;
       from = to = a; ball.style.opacity = "1";
     } else {
-      const i = curWord, w = words[i], n = w.syl, u = tl.lines[w.line].unit;
-      const nextStart = i + 1 < words.length ? words[i + 1].start : tl.end + tl.beat;
-      const local = T - w.start, k = Math.min(n - 1, Math.max(0, Math.floor(local / u)));
-      if (k < n - 1) {
-        p = clamp((local - k * u) / u);
-        from = wordPos(i, (k + 0.5) / n); to = wordPos(i, (k + 1.5) / n);
-        ball.style.opacity = "1";
-      } else {
-        const hop = Math.min(Math.max(0.05, nextStart - w.start - k * u), Math.max(u, tl.beat) * 1.1);
-        p = clamp((T - (nextStart - hop)) / hop);
-        from = wordPos(i, (n - 0.5) / n);
-        if (i + 1 < words.length) { to = wordPos(i + 1, 0.5 / words[i + 1].syl); ball.style.opacity = "1"; }
-        else { to = from ? { x: from.x + 40, y: from.y } : null; ball.style.opacity = String(1 - p); }
-      }
+      const i = curWord, w = words[i], n = w.syl, nw = words[i + 1];
+      let k = 0;
+      while (k + 1 < n && w.ons[k + 1] <= T) k++;
+      const lastSyl = k === n - 1;
+      const nextOn = !lastSyl ? w.ons[k + 1] : nw ? nw.start : tl.end + tl.beat;
+      const newLine = lastSyl && (!nw || nw.line !== w.line);
+      const gap = Math.max(0.05, nextOn - w.ons[k]);
+      const hop = Math.min(gap, tl.beat * (newLine ? 1.1 : 0.9));
+      p = clamp((T - (nextOn - hop)) / hop);
+      from = wordPos(i, (k + 0.5) / n);
+      ball.style.opacity = "1";
+      if (!lastSyl) to = wordPos(i, (k + 1.5) / n);
+      else if (nw) to = wordPos(i + 1, 0.5 / nw.syl);
+      else { to = from ? { x: from.x + 40, y: from.y } : null; ball.style.opacity = String(1 - p); }
       if (!from || !to) return;
       hopH = clamp(12 + Math.abs(to.x - from.x) * 0.12 + Math.abs(to.y - from.y) * 0.25, 12, 30);
+      const pNow = w.pit ? w.pit[k] : null, pNext = !lastSyl ? (w.pit ? w.pit[k + 1] : null) : nw && nw.pit && !newLine ? nw.pit[0] : null;
+      if (pNow != null && pNext != null) hopH = clamp(hopH + clamp(pNext - pNow, -3, 6) * 2.5, 8, 42);
     }
     const x = lerp(from.x, to.x, p), y = lerp(from.y, to.y, p) - Math.sin(Math.PI * p) * hopH;
     ball.style.transform = `translate(${(x - 12).toFixed(1)}px, ${(y - 22).toFixed(1)}px)`;
@@ -1637,7 +2224,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
   speedEl.addEventListener("input", () => setSpeed(Number(speedEl.value), "slider"));
   speedOut.addEventListener("click", () => {
     const base = Math.round(baseBpm());
-    const src = !current ? "" : current.tl.tapped ? " (worked out from your tapped lines)" : " (the ball’s steady beat)";
+    const src = !current ? "" : current.tl.tapped ? " (worked out from your tapped lines)" : current.tl.sheet ? " (the speed printed on the sheet music)" : " (the ball’s steady beat)";
     $("#speedBase").textContent = "At 100%, this song goes about " + base + " beats per minute" + src + ".";
     $("#speedMsg").hidden = true;
     setSpeed(speedPct, "open");
@@ -1873,6 +2460,8 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
         const keep = store[k] || {};
         const e = d.singSongs ? Object.assign({}, s) : { text: s.text, speed: s.speed || 100 }; // from the older Lamb page: just the words
         delete e.hasAcc;
+        if (e.sheet && !okSheet(e.sheet)) delete e.sheet;
+        if (!e.sheet && keep.sheet) { e.sheet = keep.sheet; e.sheetName = keep.sheetName; }
         if (keep.hasAcc) { e.hasAcc = true; if (e.accName !== keep.accName) e.timedWithAudio = false; e.accName = keep.accName; }
         if (keep.best) e.best = keep.best;
         store[k] = e; n++;
@@ -2527,6 +3116,7 @@ hr.soft { border: 0; border-top: 2px dashed #E3D6C2; margin: 4px 0; width: 100%;
       if (!SONG_BY_ID[id]) SONG_BY_ID[id] = { book: "cs", num: "0", title: "Test Song", slug: "test", id };
       store[id] = Object.assign({ text, speed: 100 }, extra); saveStore(); loadSong(id);
     },
+    setup: (id) => openSetup(id),
     play: () => playBtn.click(),
     jumpTo: (sec) => { songT = sec; if (phase === "playing") accStart(); },
     setChallenges: (ids) => { current.tl.ch = ids.map((x) => (x ? CH_BY_ID[x] : null)); rowLine[0] = rowLine[1] = -1; bannerKey = null; },

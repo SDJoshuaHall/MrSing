@@ -37,8 +37,9 @@ A rebuild of the lamb version, made for singing as a group: https://sdjoshuahall
 
 - **Set up a song once** (Grown-ups → Add a song):
   1. Paste the words from **Lyrics Only** on the song's page.
-  2. Optionally choose its **Accompaniment** MP3.
-  3. Tap once as each line starts while the piano plays (or while you sing), and once more when the singing ends.
+  2. Optionally choose its **Sheet Music** PDF. The page reads the melody from it (notes, rhythm, and which syllable goes on which note), so the ball bounces with the tune's real rhythm and hops higher when the tune goes up.
+  3. Optionally choose its **Accompaniment** MP3.
+  4. Tap once as each line starts while the piano plays (or while you sing), and once more when the singing ends. Until then, the ball follows the sheet music at the speed printed on it (or a steady beat without sheet music).
 - **The piano MP3 is the clock:**
   - The ball is timed against it, so it can't drift.
   - Speed changes slow or speed up the piano without changing its key.
@@ -54,7 +55,9 @@ A rebuild of the lamb version, made for singing as a group: https://sdjoshuahall
   - Pick which ones are in the mix, and whether they come on a few lines, about half, or every line.
 - **If the ball is a little early or late:** use Grown-ups → Ball timing → Earlier/Later.
 
-No song words or recordings are stored in this repository.
+- **The sheet music reader** works with the PDFs on the Church's song pages, which are made with music notation software, so the notes are stored as symbols rather than a picture. It loads pdf.js from cdnjs the first time a PDF is chosen. Only the melody it reads (beats, note heights and syllables) is saved; the PDF itself isn't kept.
+
+No song words, sheet music or recordings are stored in this repository.
 
 ## Privacy
 
