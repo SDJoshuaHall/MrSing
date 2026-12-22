@@ -311,8 +311,8 @@ async function openMic(id) {
     else throw new Error(e.name === "NotAllowedError" ? "The microphone is blocked. Allow it in the browser's address bar, then try again." : "The microphone didn't open. Check that it's plugged in and no other app is using it.");
   }
   if (!cap) {
-    const url = URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }));
-    await ctx.audioWorklet.addModule(url);
+    // A data: address also works when the page is opened straight from a file, where Chrome refuses blob: ones.
+    await ctx.audioWorklet.addModule("data:text/javascript," + encodeURIComponent(WORKLET));
     cap = new AudioWorkletNode(ctx, "cap", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: "explicit" });
     capSink = ctx.createGain(); capSink.gain.value = 0;
     cap.connect(capSink).connect(ctx.destination);
@@ -456,6 +456,7 @@ async function start(rec) {
   busy = true; ui();
   try {
     await audio();
+    await loading;
     if (rec) {
       if (!stream) await openMic(S.micId);
       if (measured() == null && !asked[S.micId]) { openSetup("Measure the delay before your first recording, or press Done to use an estimate."); asked[S.micId] = true; return; }
@@ -792,15 +793,16 @@ function fillRange() {
   T.phrases.forEach((p, i) => s.add(new Option((S.verses > 1 ? "v" + p.verse + ": " : "") + p.text, i)));
   s.value = v && +v < T.phrases.length ? v : -1;
 }
+let loading = null; // saved takes being read; recording waits for it
 async function changeSet() {
   save(); pos = 0; trace = []; takes = {}; buildSong(); fillRange();
   $("#key").value = S.shift; $("#bpm").value = S.bpm; $("#verses").value = S.verses;
-  busy = true; ui(); await loadTakes(); busy = false; ui(); drawWaves();
+  ui(); const mine = loading = loadTakes(); await mine; if (loading === mine) { ui(); drawWaves(); }
 }
 
 for (let k = 5; k >= -5; k--) $("#key").add(new Option(NAMES[(SONG.tonic + k) % 12] + (k === 0 ? " (as written)" : k > 0 ? ` (${k} higher)` : ` (${-k} lower)`), k));
 $("#key").onchange = (e) => { S.shift = +e.target.value; changeSet(); };
-$("#bpm").onchange = (e) => { S.bpm = clamp(Math.round(+e.target.value) || 80, 50, 130); changeSet(); };
+$("#bpm").onchange = (e) => { const v = clamp(Math.round(+e.target.value) || 80, 50, 130); if (v === S.bpm) { e.target.value = v; return; } S.bpm = v; changeSet(); };
 $("#verses").onchange = (e) => { S.verses = +e.target.value; changeSet(); };
 [["#fill", "fill"], ["#click", "click"]].forEach(([s, k]) => { $(s).checked = S[k]; $(s).onchange = (e) => { S[k] = e.target.checked; save(); }; });
 [["#guideVol", "guideVol"], ["#reverb", "reverb"]].forEach(([s, k]) => { $(s).value = S[k]; $(s).oninput = (e) => { S[k] = +e.target.value; save(); refreshMix(); }; });
