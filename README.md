@@ -59,6 +59,19 @@ A rebuild of the lamb version, made for singing as a group: https://sdjoshuahall
 
 No song words, sheet music or recordings are stored in this repository.
 
+## One-Voice Choir
+
+Sing every part of an a cappella song yourself: https://sdjoshuahall.github.io/MrSing/acappella/
+
+- Works best on a computer with **wired headphones**, in Chrome, Edge or Safari.
+- The first song is "Amazing Grace" (public domain tune and words) in an original four-part setting for low voices, G2 to D4 as written. Change the key, speed and number of verses at the top.
+- **Sound setup** measures the delay between your headphones and microphone, so layers line up. Do it once for each microphone and headphone pair.
+- Pick a part and press **Record**. You hear the starting note, a count-in, a guide tone and the other parts. The white line shows the pitch you're singing.
+- Redo the whole part or just one phrase. Undo goes back one recording, and Earlier/Later shifts a part in 5 millisecond steps.
+- Mix with volume, left/right, mute, solo and room echo.
+- **Download the song** makes a finished WAV. **Download separate parts** makes a ZIP with one dry 24-bit WAV per part, plus a file listing its notes, timing and words. These are meant for teaching a singing voice model later.
+- Recordings are saved in this browser on this device and are never uploaded. Clearing the browser's site data deletes them, so download the parts you want to keep. Each key, speed and verse count keeps its own set.
+
 ## Privacy
 
-Everything happens in the browser. Nothing is recorded, saved or sent anywhere.
+Everything happens in the browser, and no sound is sent anywhere. The sing-along games don't record the microphone. One-Voice Choir does record, and keeps the recordings only in your browser.
