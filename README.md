@@ -35,6 +35,14 @@ A second version lives at https://sdjoshuahall.github.io/MrSing/lamb/
 
 A rebuild of the lamb version, made for singing as a group: https://sdjoshuahall.github.io/MrSing/sing/
 
+**The picture is a real-time 3D world.** During the song the lamb travels home to his shepherd: out of the meadow, through a forest, across a brook and over the hills, jumping logs, rocks, streams, fences and stone walls on the way.
+- Louder singing makes him run faster and leap higher. Quiet singing makes him walk with his head low. Either way he gets home just as the song ends.
+- When he is close enough, he jumps right on the beat.
+- Every flower the children earned is waiting around the shepherd at the end.
+- The land is different every time the song is played.
+- On a slower phone the picture gets a little simpler to stay smooth. If 3D can't load at all, the words, ball and flowers still work.
+- The code is in `sing/world/`. The lamb and shepherd are sculpted by `sing/tools/bake.mjs`, which writes `sing/world/models.bin` (run `node sing/tools/bake.mjs` only after changing a shape). Drawing is done with three.js, loaded from jsDelivr.
+
 - **Set up a song once** (Grown-ups → Add a song):
   1. Paste the words from **Lyrics Only** on the song's page.
   2. Optionally choose its **Sheet Music** PDF. The page reads the melody from it (notes, rhythm, and which syllable goes on which note), so the ball bounces with the tune's real rhythm and hops higher when the tune goes up.
