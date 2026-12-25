@@ -62,3 +62,15 @@ No song words, sheet music or recordings are stored in this repository.
 ## Privacy
 
 Everything happens in the browser. Nothing is recorded, saved or sent anywhere.
+
+## Snackdash Restock Rush
+
+A stocking game for the Snackdash team: `snackdash/index.html`.
+
+- Three stops, each in a client's break room with a timer.
+- Open the deliveries, then drag (or tap, then tap) each item into the drink fridge, food fridge, snack cabinet or snack shelf.
+- Pull expired items into the trash bag, break down boxes and bag the trash, and take the cooler bag back to the van.
+- Fresh food warms up while it sits out. Each client also leaves a special request.
+- The client rates the stop from 1 to 5 stars. The best route score is saved on that device.
+
+Products, clients and requests are samples, set in the `K` (products) and `L` (stops) lists near the top of the script.
